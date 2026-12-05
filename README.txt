@@ -27,3 +27,4 @@ RAVEN AI — نسخة Backend آمن أولية
 - يتطلب Netlify CLI و Node.js.
 - ضع GROQ_API_KEY كمتغير بيئة ثم شغّل: netlify dev
 - فتح index.html مباشرة عبر file:// لن يعمل مع مسار Function.
+RAVEN AI update - 2026
