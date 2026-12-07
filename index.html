@@ -1007,6 +1007,9 @@
     document.getElementById('settingsBtn').addEventListener('click', () => {
       document.getElementById('modelSelect').value = model;
       document.getElementById('soundToggle').checked = soundOn;
+      motionSelect.value = localStorage.getItem('raven_motion') || 'slide-5';
+      accentSelect.value = localStorage.getItem('raven_accent') || 'violet';
+      fontScale.value = localStorage.getItem('raven_font_scale') || '100';
       settingsPanel.classList.add('open');
       overlaySettings.classList.add('show');
     });
@@ -1023,6 +1026,9 @@
       localStorage.setItem('raven_model', model);
       localStorage.setItem('raven_sound', soundOn ? 'on' : 'off');
       updateApiStatus();
+      applyMotion(motionSelect.value);
+      applyAccent(accentSelect.value);
+      applyFontScale(fontScale.value);
       closeSettings();
       playSound('click');
       addMessage('تم حفظ إعدادات ريفن ✓', false);
