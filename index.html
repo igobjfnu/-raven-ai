@@ -601,6 +601,8 @@
 
 
     .suggestions { transition:opacity .35s ease, transform .35s ease; }
+    .chat-menu-btn { border:1px solid var(--border);background:var(--bg-card);color:var(--text);border-radius:11px;width:40px;height:40px;cursor:pointer;font-size:1.15rem; }
+    .message .bubble { animation-duration:var(--raven-motion-duration, .45s); }
     .suggestions.suggestions-hidden { opacity:0; transform:translateY(8px); pointer-events:none; height:0; overflow:hidden; padding:0; }
     .composer-tools { display:flex;flex-wrap:wrap;gap:.5rem;align-items:center; }
     .composer-tools[hidden] { display:none!important; }
@@ -1347,8 +1349,7 @@
     const suggestionsBar = document.getElementById('suggestionsBar');
     let suggestionsTimer = window.setTimeout(() => suggestionsBar && suggestionsBar.classList.add('suggestions-hidden'), 30000);
     function hideSuggestions() { if (!suggestionsBar) return; window.clearTimeout(suggestionsTimer); suggestionsBar.classList.add('suggestions-hidden'); }
-    userInput.addEventListener('focus', hideSuggestions);
-    userInput.addEventListener('input', () => { if (userInput.value.trim()) hideSuggestions(); });
+        userInput.addEventListener('input', () => { if (userInput.value.trim()) hideSuggestions(); });
     const plusBtn = document.getElementById('plusBtn');
     const plusMenu = document.getElementById('plusMenu');
     plusBtn.addEventListener('click', () => { plusMenu.hidden = !plusMenu.hidden; plusBtn.classList.toggle('open', !plusMenu.hidden); });
@@ -1464,15 +1465,13 @@
     sendBtn.addEventListener('click', () => sendMessage());
     userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
     document.querySelectorAll('.suggestion').forEach(btn => {
-      btn.addEventListener('click', () => sendMessage(btn.dataset.text));
+      btn.addEventListener('click', () => { hideSuggestions(); sendMessage(btn.dataset.text); });
     });
 
     // Start a fresh conversation after explicit confirmation.
     document.getElementById('clearChatBtn').addEventListener('click', () => {
-      if (!confirm('تمسح المحادثة الحالية وتبدأ محادثة جديدة؟')) return;
-      messages = [messages[0]];
-      localStorage.removeItem(CHAT_STORAGE_KEY);
-      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/raven-mark.svg" alt="ريفن" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      if (!confirm('تبدأ محادثة جديدة؟ راح تبقى المحادثة السابقة محفوظة بالقائمة.')) return;
+      startNewConversation();
       playSound('click');
     });
 
