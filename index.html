@@ -836,7 +836,7 @@
           <li><a href="#languages">اللغات</a></li>
         </ul>
         <div class="nav-actions">
-          <button class="icon-btn install-app-btn" id="installAppBtn" title="إضافة ريفن إلى الشاشة الرئيسية" hidden>＋</button>
+          <button class="icon-btn install-app-btn" id="installAppBtn" title="إضافة ريفن إلى الشاشة الرئيسية">＋</button>
           <button class="btn btn-primary" id="loginBtn" style="padding:0.5rem 1rem;font-size:0.85rem">دخول</button>
         </div>
       </nav>
@@ -1452,7 +1452,6 @@
         if (!spoken.trim()) return;
         window.ravenLastReply = '';
         await sendMessage(spoken);
-        if (window.ravenLastReply) speakRaven(window.ravenLastReply);
       };
       recognition.onend = () => {
         voiceCallRecognition = null;
