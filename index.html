@@ -869,7 +869,7 @@
             <button class="composer-tool" id="attachBtn" type="button">📎 ملف</button>
             <button class="composer-tool" id="deepThinkBtn" type="button" aria-pressed="false">🧠 تفكير عميق</button>
           </div>
-          <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,application/pdf" />
+          <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log" />
           <input id="cameraInput" type="file" hidden accept="image/*" capture="environment" />
           <input id="photoInput" type="file" hidden accept="image/*" />
           <div class="composer-main">
@@ -1228,6 +1228,7 @@
       el.className = 'message ai';
       el.id = 'typingIndicator';
       el.innerHTML = '<div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+      if (localStorage.getItem('raven_typing_animation') === 'off') el.querySelectorAll('.typing span').forEach(dot => dot.style.animation = 'none');
       chatBody.appendChild(el);
       chatBody.scrollTop = chatBody.scrollHeight;
     }
@@ -1345,6 +1346,8 @@
       deepThinkEnabled = !deepThinkEnabled;
       deepThinkBtn.classList.toggle('active', deepThinkEnabled);
       deepThinkBtn.setAttribute('aria-pressed', String(deepThinkEnabled));
+      plusMenu.hidden = true;
+      plusBtn.classList.remove('open');
     });
 
     // Starter suggestions disappear after 30 seconds or when the user types.
@@ -1426,7 +1429,11 @@
     document.getElementById('sidebarBackdrop').addEventListener('click',closeSidebar);
     document.getElementById('sidebarNewChat').addEventListener('click',startNewConversation);
     document.getElementById('sidebarSettingsBtn').addEventListener('click',() => { closeSidebar(); document.getElementById('settingsBtn').click(); });
-    document.getElementById('sidebarAccountBtn').addEventListener('click',() => { closeSidebar(); document.getElementById('loginBtn').click(); });
+    document.getElementById('sidebarAccountBtn').addEventListener('click',() => {
+      closeSidebar();
+      if (currentUser) alert('الحساب الحالي: ' + (currentUser.name || currentUser.email));
+      else document.getElementById('loginBtn').click();
+    });
     document.getElementById('sidebarThemeBtn').addEventListener('click',() => document.getElementById('themeBtn').click());
     renderConversationList();
     // 100 choices = 10 motion families multiplied by 10 speed levels.
