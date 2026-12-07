@@ -679,6 +679,20 @@
     </div>
   </div>
 
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="raven-sidebar" id="ravenSidebar" aria-label="القائمة الرئيسية">
+    <div class="sidebar-top"><strong>ريفن <small>NOORAI</small></strong><button id="closeSidebarBtn" type="button">×</button></div>
+    <button class="sidebar-new-chat" id="sidebarNewChat" type="button">＋ محادثة جديدة</button>
+    <div class="sidebar-section-title">المحادثات السابقة</div>
+    <div class="conversation-list" id="conversationList"></div>
+    <div class="sidebar-bottom">
+      <button id="sidebarSettingsBtn" type="button">⚙️ الإعدادات</button>
+      <button id="sidebarAccountBtn" type="button">👤 الحساب</button>
+      <button id="sidebarThemeBtn" type="button">🎨 المظهر</button>
+      <small>RAVEN AI · Noorai</small>
+    </div>
+  </aside>
+
   <!-- Settings Panel (API Key) -->
   <div class="overlay-settings" id="overlaySettings"></div>
   <div class="settings-panel" id="settingsPanel">
@@ -698,6 +712,10 @@
       </label>
     </div>
     <button class="btn btn-primary" id="saveSettings" style="width:100%;justify-content:center">حفظ الإعدادات</button>
+    <div class="form-group"><label for="accentSelect">لون الواجهة</label><select id="accentSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
+    <div class="form-group"><label for="motionSelect">حركة الواجهة (100 نمط)</label><select id="motionSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"></select></div>
+    <div class="form-group"><label for="fontScale">حجم النص</label><input id="fontScale" type="range" min="90" max="120" value="100" style="width:100%" /></div>
+    <div class="form-group"><label><input id="typingAnimationToggle" type="checkbox" checked /> تأثير الكتابة التدريجي</label></div>
     <button class="btn btn-ghost" id="closeSettings" style="width:100%;justify-content:center;margin-top:0.6rem">إغلاق</button>
   </div>
 
@@ -774,7 +792,7 @@
             </div>
           </div>
         </div>
-        <div class="suggestions">
+        <div class="suggestions" id="suggestionsBar">
           <button class="suggestion" data-text="اكتب لي منشور إنستغرام عن الذكاء الاصطناعي">✍️ اكتب منشور</button>
           <button class="suggestion" data-text="شلون أسوي موقع إلكتروني؟">💻 برمجة</button>
           <button class="suggestion" data-text="ترجم للإنجليزي: كيف حالك اليوم؟">🔄 ترجمة</button>
@@ -784,14 +802,20 @@
           <button class="suggestion" data-text="اقترح أفكاراً مبتكرة ومتنوعة حول: ">💡 أفكار</button>
         </div>
         <div class="chat-input-area">
-          <div class="composer-tools">
-            <button class="composer-tool" id="attachBtn" type="button" aria-label="إرفاق ملف" title="إرفاق ملف">＋</button>
-            <button class="composer-tool" id="deepThinkBtn" type="button" aria-pressed="false">🧠 فكر بعمق</button>
-            <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,image/*" />
+          <div class="composer-tools" id="plusMenu" hidden>
+            <button class="composer-tool" id="cameraBtn" type="button">📷 الكاميرا</button>
+            <button class="composer-tool" id="photoBtn" type="button">🖼️ الصور</button>
+            <button class="composer-tool" id="attachBtn" type="button">📎 ملف</button>
+            <button class="composer-tool" id="deepThinkBtn" type="button" aria-pressed="false">🧠 تفكير عميق</button>
           </div>
+          <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,application/pdf" />
+          <input id="cameraInput" type="file" hidden accept="image/*" capture="environment" />
+          <input id="photoInput" type="file" hidden accept="image/*" />
           <div class="composer-main">
+            <button class="composer-tool plus-button" id="plusBtn" type="button" aria-label="إضافة مرفق">＋</button>
             <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ريفن..." autocomplete="off" aria-label="اكتب رسالتك" />
-            <button class="send-btn" id="sendBtn" aria-label="إرسال">↑</button>
+            <button class="voice-btn" id="voiceBtn" type="button" aria-label="محادثة صوتية">🎙</button>
+            <button class="send-btn" id="sendBtn" aria-label="إرسال" hidden>↑</button>
           </div>
           <div class="attachment-preview" id="attachmentPreview" hidden></div>
         </div>
