@@ -1062,7 +1062,13 @@
       return d.innerHTML;
     }
     function formatText(t) {
-      return escapeHtml(t).replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      // Remove stray UI/markup tags sometimes emitted by language models.
+      const clean = String(t)
+        .replace(/<\/?(?:text|title|bold|italic|box|row|col|badge|escape)(?:\s[^>]*)?\s*\/?>/gi, '')
+        .replace(/<\/?(?:div|span|p)(?:\s[^>]*)?\s*\/?>/gi, '');
+      return escapeHtml(clean)
+        .replace(/\n/g, '<br>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     }
 
     restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user'));
