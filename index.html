@@ -404,6 +404,86 @@
     .back-top.show { opacity: 1; visibility: visible; transform: none; }
     .back-top:hover { transform: translateY(-3px); }
 
+    /* Raven visual refresh */
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      opacity: .22; background-image: radial-gradient(rgba(167,139,250,.22) 1px, transparent 1px);
+      background-size: 34px 34px; mask-image: linear-gradient(to bottom, black, transparent 78%);
+    }
+    .hero { position: relative; isolation: isolate; }
+    .hero::before {
+      content: ''; position: absolute; width: min(58vw, 560px); aspect-ratio: 1;
+      top: -18%; left: 50%; transform: translateX(-50%); z-index: -1;
+      border-radius: 50%; background: radial-gradient(circle, rgba(139,92,246,.18), transparent 68%);
+      filter: blur(12px); animation: ravenFloat 8s ease-in-out infinite alternate;
+    }
+    @keyframes ravenFloat { from { translate: 0 -8px; scale: .94; } to { translate: 0 16px; scale: 1.06; } }
+    .hero .badge { box-shadow: 0 8px 30px rgba(139,92,246,.12); }
+    .hero h1 { letter-spacing: -.035em; text-shadow: 0 12px 45px rgba(139,92,246,.12); }
+    .chat-card {
+      max-width: 860px; border-radius: 26px; border-color: rgba(167,139,250,.28);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--bg-card) 94%, #8b5cf6 6%), var(--bg-card));
+      box-shadow: 0 30px 90px rgba(0,0,0,.32), 0 0 0 1px rgba(167,139,250,.05);
+    }
+    .chat-header { min-height: 66px; padding: .85rem 1.15rem; }
+    .chat-title { font-size: 1rem; }
+    .chat-title img { width: 30px; height: 30px; border-radius: 9px; box-shadow: 0 4px 16px rgba(139,92,246,.25); }
+    .chat-body { min-height: 390px; max-height: 560px; padding: 1.35rem clamp(.8rem, 3vw, 1.6rem); scroll-behavior: smooth; }
+    .message { max-width: min(86%, 680px); }
+    .bubble { padding: .9rem 1.15rem; font-size: .96rem; box-shadow: 0 8px 22px rgba(0,0,0,.08); }
+    .message.ai .bubble { border-color: rgba(148,163,184,.12); }
+    .message.user .bubble { background: linear-gradient(135deg, rgba(139,92,246,.24), rgba(99,102,241,.13)); }
+    .avatar.ai { border: 1px solid rgba(167,139,250,.22); box-shadow: 0 5px 16px rgba(139,92,246,.15); }
+    .suggestions { padding: .9rem 1.15rem; border-top: 1px solid rgba(128,128,128,.07); }
+    .suggestion { padding: .48rem .9rem; }
+    .chat-input-area { padding: 1rem 1.15rem; align-items: center; }
+    .chat-input { min-height: 48px; border-radius: 15px; }
+    .send-btn { width: 48px; height: 48px; border-radius: 15px; box-shadow: 0 7px 20px rgba(139,92,246,.28); }
+    .chat-tools { display: flex; align-items: center; gap: .45rem; margin-right: auto; }
+    .chat-clear {
+      border: 1px solid rgba(148,163,184,.16); color: var(--text-muted); background: transparent;
+      border-radius: 10px; padding: .35rem .65rem; font: inherit; font-size: .75rem; cursor: pointer;
+      transition: .2s ease;
+    }
+    .chat-clear:hover { color: var(--text); border-color: var(--primary); background: rgba(139,92,246,.1); }
+    .api-status { background: rgba(34,197,94,.12); color: var(--success); white-space: nowrap; }
+    .api-status.connected { background: rgba(34,197,94,.16); color: var(--success); }
+    .feature-card { position: relative; overflow: hidden; }
+    .feature-card::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      background: linear-gradient(115deg, transparent 20%, rgba(167,139,250,.08), transparent 75%);
+      transform: translateX(-100%); transition: opacity .25s;
+    }
+    .feature-card:hover::after { opacity: 1; animation: cardShine .8s ease; }
+    @keyframes cardShine { to { transform: translateX(100%); } }
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1); }
+    .reveal.is-visible { opacity: 1; transform: none; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    @media (max-width: 720px) {
+      .hero { padding: 2.8rem 0 1.8rem; }
+      .hero p { font-size: .98rem; }
+      .chat-card { border-radius: 20px; }
+      .chat-header { gap: .42rem; padding: .75rem .8rem; }
+      .chat-body { min-height: 300px; max-height: 54vh; padding: .9rem .7rem; }
+      .message { max-width: 94%; gap: .45rem; }
+      .avatar { width: 30px; height: 30px; }
+      .bubble { padding: .72rem .85rem; font-size: .9rem; }
+      .chat-title { font-size: .86rem; gap: .35rem; }
+      .chat-title img { width: 25px; height: 25px; }
+      .chat-tools { gap: .25rem; }
+      .chat-clear { font-size: .68rem; padding: .3rem .45rem; }
+      .api-status { font-size: .68rem; padding: .18rem .4rem; }
+      .suggestions { gap: .4rem; padding: .75rem .7rem; }
+      .suggestion { font-size: .75rem; padding: .38rem .65rem; }
+      .chat-input-area { padding: .75rem; gap: .45rem; }
+      .chat-input { min-width: 0; padding: .72rem .85rem; font-size: .88rem; }
+      .send-btn { flex: 0 0 44px; width: 44px; height: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+
     footer {
       padding: 1.8rem 0; border-top: 1px solid rgba(128,128,128,0.1);
       text-align: center; color: var(--text-muted); font-size: 0.88rem;
@@ -469,14 +549,7 @@
   <div class="overlay-settings" id="overlaySettings"></div>
   <div class="settings-panel" id="settingsPanel">
     <h3>⚙️ إعدادات ريفن</h3>
-    <div class="form-group">
-      <label>مفتاح API (Groq)</label>
-<p class="hint">
-        مجاني ضمن حدود يومية.<br />
-        احصل على مفتاح من:
-        <a href="https://console.groq.com/keys" target="_blank">console.groq.com</a>
-      </p>
-    </div>
+    <p class="hint" style="margin-bottom:1.2rem">الاتصال بالذكاء الاصطناعي يتم عبر خادم ريفن بشكل آمن. تگدر تغيّر الموديل والصوت من هنا.</p>
     <div class="form-group">
       <label>الموديل</label>
       <select id="modelSelect" style="width:100%;padding:0.7rem;border-radius:10px;border:1px solid rgba(128,128,128,0.2);background:var(--input-bg);color:var(--text);font-family:inherit">
@@ -553,15 +626,17 @@
             محادثة مع ريفن
             <span class="online-dot"></span>
           </div>
-          <span class="api-status" id="apiStatus">غير متصل</span>
+          <div class="chat-tools">
+            <span class="api-status connected" id="apiStatus">عبر الخادم</span>
+            <button class="chat-clear" id="clearChatBtn" type="button" title="مسح المحادثة">محادثة جديدة ↺</button>
+          </div>
         </div>
         <div class="chat-body" id="chatBody">
           <div class="message ai">
             <div class="avatar ai"><img src="logo.jpg" alt="" /></div>
             <div class="bubble">
               هلا بيك! 👋 أنا <strong>ريفن</strong>.<br />
-              عشان أرد عليك بذكاء حقيقي، افتح الإعدادات ⚙️ وحط مفتاح Groq المجاني.<br />
-              بدون المفتاح أقدر أرد بردود تجريبية فقط.
+              مساعدك الذكي جاهز للمحادثة والكتابة والبرمجة والترجمة. شنو نبدأ اليوم؟
             </div>
           </div>
         </div>
@@ -576,10 +651,8 @@
           <button class="send-btn" id="sendBtn">↑</button>
         </div>
       </div>
-      <div class="api-notice show" id="apiNotice">
-        💡 <strong>للردود الحقيقية:</strong> اضغط ⚙️ → حط مفتاح API من
-        <a href="https://console.groq.com/keys" target="_blank">console.groq.com</a>
-        (مجاني بعد التسجيل). المفتاح يتخزن محليًا في متصفحك فقط.
+      <div class="api-notice" id="apiNotice" aria-live="polite">
+        <strong>اتصال ريفن:</strong> تتم معالجة الرسائل عبر خادم RAVEN.
       </div>
     </div>
   </section>
@@ -701,8 +774,8 @@
       const el = document.getElementById('apiStatus');
       const notice = document.getElementById('apiNotice');
       el.textContent = 'عبر الخادم';
-      el.classList.remove('connected');
-      notice.classList.add('show');
+      el.classList.add('connected');
+      notice.classList.remove('show');
     }
     updateApiStatus();
 
@@ -934,7 +1007,7 @@
         playSound('receive');
       } catch (err) {
         removeTyping();
-        addMessage('⚠️ خطأ: ' + err.message + '\nتأكد من المفتاح أو جرب موديل ثاني من الإعدادات.', false);
+        addMessage('⚠️ تعذّر إكمال الطلب: ' + err.message + '\nجرّب مرة ثانية، وإذا استمر الخطأ راجع إعدادات الخادم.', false);
       }
       sendBtn.disabled = false;
       userInput.focus();
@@ -945,6 +1018,35 @@
     document.querySelectorAll('.suggestion').forEach(btn => {
       btn.addEventListener('click', () => sendMessage(btn.dataset.text));
     });
+
+    // Start a fresh conversation after explicit confirmation.
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      if (!confirm('تمسح المحادثة الحالية وتبدأ محادثة جديدة؟')) return;
+      messages = [messages[0]];
+      localStorage.removeItem(CHAT_STORAGE_KEY);
+      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="logo.jpg" alt="ريفن" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      playSound('click');
+    });
+
+    // Soft reveal animations for sections and feature cards.
+    const revealTargets = document.querySelectorAll('.hero .badge, .hero h1, .hero p, .hero-btns, .stats, .chat-card, .section-title, .feature-card, .lang-pill, .cta-box');
+    revealTargets.forEach((el, index) => {
+      el.classList.add('reveal');
+      el.style.transitionDelay = Math.min(index % 6, 5) * 55 + 'ms';
+    });
+    if ('IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealTargets.forEach(el => revealObserver.observe(el));
+    } else {
+      revealTargets.forEach(el => el.classList.add('is-visible'));
+    }
   </script>
 </body>
 </html>
