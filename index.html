@@ -569,6 +569,33 @@
     @media (display-mode: standalone) and (max-width:720px) {
       .chat-card { height:calc(100dvh - 72px); }
     }
+
+    /* RAVEN app-like chat experience */
+    body.raven-app-mode .hero,
+    body.raven-app-mode .features,
+    body.raven-app-mode .languages,
+    body.raven-app-mode footer { display:none !important; }
+    body.raven-app-mode .demo-section { padding:0; min-height:0; }
+    body.raven-app-mode .demo-section > .container { width:100%; max-width:none; }
+    body.raven-app-mode .chat-card { max-width:none; width:100%; height:calc(100dvh - 76px); min-height:420px; margin:0; border-radius:0; border-inline:0; display:flex; flex-direction:column; }
+    body.raven-app-mode .chat-body { flex:1 1 auto; min-height:0; max-height:none; overscroll-behavior:contain; }
+    body.raven-app-mode .chat-header .dot { width:10px;height:10px; }
+    .chat-input-area { display:flex; flex-direction:column; gap:.55rem; }
+    .composer-tools { display:flex; align-items:center; gap:.55rem; }
+    .composer-tool { border:1px solid var(--border); background:var(--bg-card); color:var(--text); border-radius:999px; padding:.48rem .85rem; font:inherit; font-size:.82rem; cursor:pointer; }
+    .composer-tool.active { background:rgba(139,92,246,.2); border-color:var(--primary); color:#bda2ff; }
+    .composer-main { display:flex; gap:.6rem; width:100%; }
+    .attachment-preview { font-size:.8rem; color:var(--text-muted); padding:.3rem .5rem; overflow-wrap:anywhere; }
+    .attachment-preview:not([hidden]) { display:block; }
+    .attachment-preview button { margin-inline-start:.5rem; border:0; background:transparent; color:#f87171; font:inherit; cursor:pointer; }
+    @media (max-width:720px) {
+      body.raven-app-mode .chat-card { height:calc(100dvh - 64px); min-height:360px; }
+      body.raven-app-mode .chat-body { min-height:0; padding-bottom:1rem; }
+      body.raven-app-mode .chat-input-area { padding:.55rem .65rem max(.55rem,env(safe-area-inset-bottom)); }
+      .composer-tool { min-height:38px; }
+      .chat-input { font-size:16px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .splash-mark,.splash-orbit,.splash-loader span { animation:none!important; }
       .splash-screen { transition:none; }
@@ -732,8 +759,7 @@
             <span class="online-dot"></span>
           </div>
           <div class="chat-tools">
-            <span class="api-status connected" id="apiStatus">عبر الخادم</span>
-            <button class="chat-clear" id="clearChatBtn" type="button" title="مسح المحادثة">محادثة جديدة ↺</button>
+              <button class="chat-clear" id="clearChatBtn" type="button" title="مسح المحادثة">محادثة جديدة ↺</button>
           </div>
         </div>
         <div class="chat-body" id="chatBody">
@@ -755,12 +781,17 @@
           <button class="suggestion" data-text="اقترح أفكاراً مبتكرة ومتنوعة حول: ">💡 أفكار</button>
         </div>
         <div class="chat-input-area">
-          <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ريفن..." autocomplete="off" aria-label="اكتب رسالتك" />
-          <button class="send-btn" id="sendBtn">↑</button>
+          <div class="composer-tools">
+            <button class="composer-tool" id="attachBtn" type="button" aria-label="إرفاق ملف" title="إرفاق ملف">＋</button>
+            <button class="composer-tool" id="deepThinkBtn" type="button" aria-pressed="false">🧠 فكر بعمق</button>
+            <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,image/*" />
+          </div>
+          <div class="composer-main">
+            <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ريفن..." autocomplete="off" aria-label="اكتب رسالتك" />
+            <button class="send-btn" id="sendBtn" aria-label="إرسال">↑</button>
+          </div>
+          <div class="attachment-preview" id="attachmentPreview" hidden></div>
         </div>
-      </div>
-      <div class="api-notice" id="apiNotice" aria-live="polite">
-        <strong>اتصال ريفن:</strong> تتم معالجة الرسائل عبر خادم RAVEN.
       </div>
     </div>
   </section>
@@ -881,9 +912,8 @@
     function updateApiStatus() {
       const el = document.getElementById('apiStatus');
       const notice = document.getElementById('apiNotice');
-      el.textContent = 'عبر الخادم';
-      el.classList.add('connected');
-      notice.classList.remove('show');
+      if (el) el.remove();
+      if (notice) notice.remove();
     }
     updateApiStatus();
 
@@ -911,7 +941,7 @@
       updateApiStatus();
       closeSettings();
       playSound('click');
-      addMessage('تم حفظ الإعدادات ✓ يتم إرسال المحادثة عبر خادم RAVEN.', false);
+      addMessage('تم حفظ إعدادات ريفن ✓', false);
     });
 
     // ========== Auth ==========
@@ -1124,8 +1154,85 @@
         addMessage('⚠️ تعذّر إكمال الطلب: ' + err.message + '\nجرّب مرة ثانية، وإذا استمر الخطأ راجع إعدادات الخادم.', false);
       }
       sendBtn.disabled = false;
-      userInput.focus();
     }
+
+
+    // RAVEN app mode: open directly into chat, without a marketing landing page.
+    document.body.classList.add('raven-app-mode');
+
+    // File attachments: text/code files are read locally and added to the prompt.
+    const attachmentInput = document.getElementById('attachmentInput');
+    const attachBtn = document.getElementById('attachBtn');
+    const attachmentPreview = document.getElementById('attachmentPreview');
+    const deepThinkBtn = document.getElementById('deepThinkBtn');
+    let attachedText = '';
+    let attachedName = '';
+    let deepThinkEnabled = false;
+
+    attachBtn.addEventListener('click', () => attachmentInput.click());
+    attachmentInput.addEventListener('change', async () => {
+      const file = attachmentInput.files && attachmentInput.files[0];
+      if (!file) return;
+      if (file.type.startsWith('image/')) {
+        alert('وصل اختيار الصورة. تحليل الصور يحتاج ربط نموذج يدعم الرؤية، وهذا الربط غير مفعّل حالياً. ما راح أدّعي أن ريفن حلّلها.');
+        attachmentInput.value = '';
+        return;
+      }
+      const allowed = /\.(txt|md|csv|json|js|py|html|css|xml|log)$/i.test(file.name);
+      if (!allowed) {
+        alert('حالياً أگدر أقرأ الملفات النصية والبرمجية فقط.');
+        attachmentInput.value = '';
+        return;
+      }
+      if (file.size > 100 * 1024) {
+        alert('الملف أكبر من 100 كيلوبايت. اختَر ملفاً أصغر حالياً.');
+        attachmentInput.value = '';
+        return;
+      }
+      try {
+        attachedText = await file.text();
+        attachedName = file.name;
+        attachmentPreview.hidden = false;
+        attachmentPreview.textContent = '📎 ' + file.name + ' · جاهز للإرسال';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'إزالة';
+        remove.addEventListener('click', clearAttachment);
+        attachmentPreview.appendChild(remove);
+      } catch (error) {
+        alert('ما كدرت أقرأ هذا الملف.');
+      }
+    });
+    function clearAttachment() {
+      attachedText = '';
+      attachedName = '';
+      attachmentInput.value = '';
+      attachmentPreview.textContent = '';
+      attachmentPreview.hidden = true;
+    }
+
+    deepThinkBtn.addEventListener('click', () => {
+      deepThinkEnabled = !deepThinkEnabled;
+      deepThinkBtn.classList.toggle('active', deepThinkEnabled);
+      deepThinkBtn.setAttribute('aria-pressed', String(deepThinkEnabled));
+    });
+
+    const originalSendMessage = sendMessage;
+    sendMessage = async function(text) {
+      let prompt = (text || userInput.value).trim();
+      if (attachedText) {
+        prompt += '\n\n[محتوى الملف: ' + attachedName + ']\n' + attachedText;
+      }
+      if (deepThinkEnabled) {
+        prompt = 'قدّم إجابة أكثر عمقاً وتنظيماً، تحقق من الافتراضات، واشرح الخطوات والنتيجة بوضوح دون ادعاء قدرات غير متاحة.\n\n' + prompt;
+      }
+      if (!prompt.trim()) return;
+      clearAttachment();
+      deepThinkEnabled = false;
+      deepThinkBtn.classList.remove('active');
+      deepThinkBtn.setAttribute('aria-pressed', 'false');
+      return originalSendMessage(prompt);
+    };
 
     sendBtn.addEventListener('click', () => sendMessage());
     userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
