@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <title>ريفن | Raven AI</title>
-  <meta name="description" content="ريفن - ذكاء اصطناعي يفهم كل اللغات واللهجات" />
+  <title>ChatNova | مساعدك الذكي</title>
+  <meta name="description" content="ChatNova من Noorai، مساعد ذكي للمحادثة والكتابة والتعلّم والبرمجة." />
   <link rel="icon" href="/raven-mark.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -245,16 +245,12 @@
       display: flex; align-items: center; gap: 0.6rem;
       border-bottom: 1px solid rgba(128,128,128,0.08);
     }
-    .chat-header .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot.red { background: #ff5f57; } .dot.yellow { background: #febc2e; } .dot.green { background: #28c840; }
-    .chat-title {
+.chat-title {
       margin-right: auto; font-weight: 600; font-size: 0.92rem;
       display: flex; align-items: center; gap: 0.45rem;
     }
     .chat-title img { width: 22px; height: 22px; border-radius: 6px; }
-    .online-dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
-
-    .api-status {
+.api-status {
       font-size: 0.75rem; padding: 0.2rem 0.55rem; border-radius: 999px;
       background: rgba(234, 179, 8, 0.15); color: #eab308;
     }
@@ -342,20 +338,7 @@
     .send-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
     /* API Key notice */
-    .api-notice {
-      max-width: 740px; margin: 1rem auto 0; padding: 0.9rem 1.2rem;
-      background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3);
-      border-radius: 14px; font-size: 0.88rem; color: var(--text-muted);
-      display: none;
-    }
-    .api-notice.show { display: block; }
-    .api-notice code {
-      background: rgba(0,0,0,0.15); padding: 0.15rem 0.4rem; border-radius: 5px;
-      font-size: 0.82rem;
-    }
-    .api-notice a { color: var(--primary); }
-
-    /* Features */
+/* Features */
     .features { padding: 3rem 0 4.5rem; }
     .section-title { text-align: center; margin-bottom: 2.5rem; }
     .section-title h2 { font-size: 1.9rem; font-weight: 700; margin-bottom: 0.5rem; }
@@ -411,7 +394,7 @@
     .back-top.show { opacity: 1; visibility: visible; transform: none; }
     .back-top:hover { transform: translateY(-3px); }
 
-    /* Raven visual refresh */
+    /* ChatNova visual refresh */
     body::before {
       content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
       opacity: .22; background-image: radial-gradient(rgba(167,139,250,.22) 1px, transparent 1px);
@@ -453,9 +436,7 @@
       transition: .2s ease;
     }
     .chat-clear:hover { color: var(--text); border-color: var(--primary); background: rgba(139,92,246,.1); }
-    .api-status { background: rgba(34,197,94,.12); color: var(--success); white-space: nowrap; }
-    .api-status.connected { background: rgba(34,197,94,.16); color: var(--success); }
-    .feature-card { position: relative; overflow: hidden; }
+.feature-card { position: relative; overflow: hidden; }
     .feature-card::after {
       content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
       background: linear-gradient(115deg, transparent 20%, rgba(167,139,250,.08), transparent 75%);
@@ -486,7 +467,7 @@
       .chat-input { min-width: 0; padding: .72rem .85rem; font-size: .88rem; }
       .send-btn { flex: 0 0 44px; width: 44px; height: 44px; }
     }
-    /* RAVEN by Noorai: immersive app shell */
+    /* ChatNova by Noorai: immersive app shell */
     .splash-screen {
       position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: .55rem; overflow: hidden;
@@ -572,7 +553,7 @@
       .chat-card { height:calc(100dvh - 72px); }
     }
 
-    /* RAVEN app-like chat experience */
+    /* ChatNova app-like chat experience */
     body.raven-app-mode .hero,
     body.raven-app-mode .features,
     body.raven-app-mode .languages,
@@ -743,13 +724,13 @@
 <body>
   <div class="bg-glow"></div>
 
-  <div class="splash-screen" id="splashScreen" aria-label="RAVEN by Noorai">
+  <div class="splash-screen" id="splashScreen" aria-label="ChatNova by Noorai">
     <div class="splash-orbit orbit-one"></div><div class="splash-orbit orbit-two"></div>
-    <div class="splash-mark"><svg viewBox="0 0 100 100" role="img" aria-label="R"><defs><linearGradient id="ravenGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8c8ff"/><stop offset=".52" stop-color="#9b70ff"/><stop offset="1" stop-color="#45d9ed"/></linearGradient></defs><path d="M25 78V20h27c17 0 27 9 27 23 0 11-6 19-17 22l20 13H60L43 67h-5v11zm13-23h13c9 0 14-4 14-12s-5-11-14-11H38z" fill="url(#ravenGradient)"/><path d="M19 85c19 7 46 3 62-13" fill="none" stroke="#55d9ec" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg></div>
-    <div class="splash-name">RAVEN</div>
+    <div class="splash-mark"><svg viewBox="0 0 100 100" role="img" aria-label="ChatNova"><defs><linearGradient id="novaG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7d8ff"/><stop offset=".52" stop-color="#9b62ff"/><stop offset="1" stop-color="#35d8f4"/></linearGradient></defs><path d="M23 27Q23 18 33 18H69Q79 18 79 28V57Q79 67 69 67H48L31 82V67H32Q23 67 23 57Z" fill="none" stroke="url(#novaG)" stroke-width="6" stroke-linejoin="round"/><circle cx="40" cy="43" r="4.5" fill="#d9c8ff"/><circle cx="51" cy="43" r="4.5" fill="#a88aff"/><circle cx="62" cy="43" r="4.5" fill="#54dff4"/><path d="M10 60C13 20 62 3 88 25M12 72C26 96 68 96 91 65" fill="none" stroke="url(#novaG)" stroke-width="3.5" stroke-linecap="round"/><path d="M77 10L80 18L88 21L80 24L77 32L74 24L66 21L74 18Z" fill="#d9c8ff"/></svg></div>
+    <div class="splash-name">ChatNova</div>
     <div class="splash-by">ذكاء اصطناعي من <strong>Noorai</strong></div>
     <div class="splash-loader"><span></span></div>
-    <p class="splash-welcome">أهلاً بك… ريفن هنا حتى يساعدك</p>
+    <p class="splash-welcome">أهلاً بك… ChatNova هنا لمساعدتك</p>
   </div>
 
   <!-- Auth Modal -->
@@ -785,19 +766,19 @@
       <button id="sidebarSettingsBtn" type="button">⚙️ الإعدادات</button>
       <button id="sidebarAccountBtn" type="button">👤 الحساب</button>
       <button id="sidebarThemeBtn" type="button">🎨 المظهر</button>
-      <small>RAVEN AI · Noorai</small>
+      <small>ChatNova · Noorai</small>
     </div>
   </aside>
 
   <!-- Settings Panel (API Key) -->
   <div class="overlay-settings" id="overlaySettings"></div>
   <div class="settings-panel" id="settingsPanel">
-    <h3>⚙️ إعدادات ريفن</h3>
-    <p class="hint" style="margin-bottom:1.2rem">الاتصال بالذكاء الاصطناعي يتم عبر خادم ريفن بشكل آمن. تگدر تغيّر الموديل والصوت من هنا.</p>
+    <h3>⚙️ إعدادات ChatNova</h3>
+    <p class="hint" style="margin-bottom:1.2rem">الاتصال بالذكاء الاصطناعي يتم عبر خادم ChatNova بشكل آمن. تگدر تغيّر الموديل والصوت من هنا.</p>
     <h4 class="settings-section-title">🌓 المظهر والخلفية</h4>
     <div class="form-group"><label for="themeModeSelect">نمط الألوان</label><select id="themeModeSelect" class="settings-select"><option value="light">شمسي / فاتح</option><option value="dim">داكن هادئ</option><option value="dark">ليلي</option><option value="black">أسود OLED</option></select></div>
     <div class="form-group"><label for="backgroundSelect">خلفية التطبيق</label><select id="backgroundSelect" class="settings-select"><option value="glow">توهج متدرج</option><option value="plain">سادة</option><option value="grid">شبكة تقنية</option><option value="stars">نجوم هادئة</option></select></div>
-    <div class="form-group"><label for="accentSelect">لون ريفن</label><select id="accentSelect" class="settings-select"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
+    <div class="form-group"><label for="accentSelect">اللون الأساسي</label><select id="accentSelect" class="settings-select"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
     <h4 class="settings-section-title">🧠 الذكاء الاصطناعي</h4>
     <div class="form-group">
       <label>الموديل</label>
@@ -817,7 +798,7 @@
     <div class="form-group"><label for="fontScale">حجم النص</label><input id="fontScale" type="range" min="90" max="120" value="100" style="width:100%" /></div>
     <div class="form-group"><label><input id="typingAnimationToggle" type="checkbox" checked /> تأثير الكتابة التدريجي</label></div>
     <h4 class="settings-section-title">🎙️ الصوت والمحادثة</h4>
-    <div class="form-group"><label for="voiceSelect">صوت ريفن</label><select id="voiceSelect" class="settings-select"><option value="">الصوت الافتراضي</option></select></div>
+    <div class="form-group"><label for="voiceSelect">الصوت المفضل</label><select id="voiceSelect" class="settings-select"><option value="">الصوت الافتراضي</option></select></div>
     <div class="form-group"><label><input id="autoSpeakToggle" type="checkbox" /> قراءة الردود بصوت تلقائياً</label></div>
     <button class="btn btn-ghost" id="closeSettings" style="width:100%;justify-content:center;margin-top:0.6rem">إغلاق</button>
   </div>
@@ -826,8 +807,8 @@
     <div class="container">
       <nav>
         <a href="#demo" class="logo">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M25 78V20h27c17 0 27 9 27 23 0 11-6 19-17 22l20 13H60L43 67h-5v11zm13-23h13c9 0 14-4 14-12s-5-11-14-11H38z" fill="currentColor"/><path d="M19 85c19 7 46 3 62-13" fill="none" stroke="#45d9ed" stroke-width="4" stroke-linecap="round"/></svg></span>
-          <span class="brand-word">ريفن <small>NOORAI</small></span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 100 100" role="img" aria-label="ChatNova"><defs><linearGradient id="novaG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7d8ff"/><stop offset=".52" stop-color="#9b62ff"/><stop offset="1" stop-color="#35d8f4"/></linearGradient></defs><path d="M23 27Q23 18 33 18H69Q79 18 79 28V57Q79 67 69 67H48L31 82V67H32Q23 67 23 57Z" fill="none" stroke="url(#novaG)" stroke-width="6" stroke-linejoin="round"/><circle cx="40" cy="43" r="4.5" fill="#d9c8ff"/><circle cx="51" cy="43" r="4.5" fill="#a88aff"/><circle cx="62" cy="43" r="4.5" fill="#54dff4"/><path d="M10 60C13 20 62 3 88 25M12 72C26 96 68 96 91 65" fill="none" stroke="url(#novaG)" stroke-width="3.5" stroke-linecap="round"/><path d="M77 10L80 18L88 21L80 24L77 32L74 24L66 21L74 18Z" fill="#d9c8ff"/></svg></span>
+          <span class="brand-word">ChatNova <small>BY NOORAI</small></span>
         </a>
         <ul class="nav-links">
           <li><a href="#features">المميزات</a></li>
@@ -850,7 +831,7 @@
 
   <section class="hero">
     <div class="container">
-      <div class="badge"><span></span> ذكاء اصطناعي حقيقي • يدعم العربية</div>
+      <div class="badge">مساعد ذكي • يدعم العربية</div>
       <h1>ريفن — يفهمك<br />بكل لغة ولهجة</h1>
       <p>مساعدك الذكي اللي يتكلم فصحى وعامية (عراقي، مصري، خليجي...) ويكتب ويبرمج ويترجم.</p>
       <div class="hero-btns">
@@ -872,8 +853,8 @@
           <button class="chat-menu-btn" id="openSidebarBtn" type="button" aria-label="القائمة">☰</button>
 <div class="chat-title">
             <img src="/raven-mark.svg" alt="" />
-            محادثة مع ريفن
-            <span class="online-dot"></span>
+            محادثة مع ChatNova
+            
           </div>
           <div class="chat-tools">
               <button class="chat-clear" id="clearChatBtn" type="button" title="مسح المحادثة">محادثة جديدة ↺</button>
@@ -883,7 +864,7 @@
           <div class="message ai">
             <div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div>
             <div class="bubble">
-              هلا بيك! 👋 أنا <strong>ريفن</strong>، مساعدك الذكي من شركة <strong>Noorai</strong>.<br />
+              هلا بيك! 👋 أنا <strong>ChatNova</strong>، مساعدك الذكي من شركة <strong>Noorai</strong>.<br />
               أگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل والأفكار. احچي وياي بطريقتك، ونبدأ سوه. ✨
             </div>
           </div>
@@ -1243,6 +1224,27 @@
           msg.appendChild(downloads);
         }
       }
+      if (!isUser) {
+        const actions = document.createElement('div');
+        actions.className = 'message-actions';
+        const copyButton = document.createElement('button');
+        copyButton.type = 'button';
+        copyButton.className = 'composer-tool';
+        copyButton.textContent = 'نسخ الرد';
+        copyButton.setAttribute('aria-label', 'نسخ رد ChatNova');
+        copyButton.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(String(text));
+            copyButton.textContent = 'تم النسخ ✓';
+            window.setTimeout(() => { copyButton.textContent = 'نسخ الرد'; }, 1400);
+          } catch (error) {
+            copyButton.textContent = 'تعذر النسخ';
+            window.setTimeout(() => { copyButton.textContent = 'نسخ الرد'; }, 1600);
+          }
+        });
+        actions.appendChild(copyButton);
+        msg.appendChild(actions);
+      }
       chatBody.appendChild(msg);
       chatBody.scrollTop = chatBody.scrollHeight;
     }
@@ -1285,7 +1287,7 @@
         body: JSON.stringify({ model, messages })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'خطأ في خادم ريفن (' + res.status + ')');
+      if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
       const reply = data.reply || 'ما قدرت أرد، جرب مرة ثانية.';
       messages.push({ role: 'assistant', content: reply });
       if (messages.length > 21) messages = [messages[0], ...messages.slice(-20)];
@@ -1324,7 +1326,7 @@
     }
 
 
-    // RAVEN app mode: open directly into chat, without a marketing landing page.
+    // ChatNova app mode: open directly into chat, without a marketing landing page.
     document.body.classList.add('raven-app-mode');
 
     // File attachments: text/code files are read locally and added to the prompt.
@@ -1341,7 +1343,7 @@
       const file = attachmentInput.files && attachmentInput.files[0];
       if (!file) return;
       if (file.type.startsWith('image/')) {
-        alert('وصل اختيار الصورة. تحليل الصور يحتاج ربط نموذج يدعم الرؤية، وهذا الربط غير مفعّل حالياً. ما راح أدّعي أن ريفن حلّلها.');
+        alert('وصل اختيار الصورة. تحليل الصور يحتاج ربط نموذج يدعم الرؤية، وهذا الربط غير مفعّل حالياً. ما راح أدّعي أن ChatNova حلّلها.');
         attachmentInput.value = '';
         return;
       }
@@ -1510,7 +1512,7 @@
     function startNewConversation() {
       saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
       messages = [messages[0]]; localStorage.removeItem(CHAT_STORAGE_KEY);
-      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/raven-mark.svg" alt="ريفن" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/raven-mark.svg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
       hideSuggestions(); renderConversationList(); closeSidebar();
     }
     function openSidebar() { document.getElementById('ravenSidebar').classList.add('open'); document.getElementById('sidebarBackdrop').classList.add('show'); renderConversationList(); }
@@ -1585,7 +1587,7 @@
       playSound('click');
     });
 
-    // RAVEN app opening sequence and installable PWA.
+    // ChatNova app opening sequence and installable PWA.
     const splash = document.getElementById('splashScreen');
     document.body.classList.add('app-starting');
     window.setTimeout(() => {
