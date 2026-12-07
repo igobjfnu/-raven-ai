@@ -727,7 +727,7 @@
           <div class="dot yellow"></div>
           <div class="dot green"></div>
           <div class="chat-title">
-            <img src="logo.jpg" alt="" />
+            <img src="/raven-mark.svg" alt="" />
             محادثة مع ريفن
             <span class="online-dot"></span>
           </div>
@@ -738,7 +738,7 @@
         </div>
         <div class="chat-body" id="chatBody">
           <div class="message ai">
-            <div class="avatar ai"><img src="logo.jpg" alt="" /></div>
+            <div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div>
             <div class="bubble">
               هلا بيك! 👋 أنا <strong>ريفن</strong>، مساعدك الذكي من شركة <strong>Noorai</strong>.<br />
               أگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل والأفكار. احچي وياي بطريقتك، ونبدأ سوه. ✨
@@ -1050,7 +1050,7 @@
       if (isUser) {
         msg.innerHTML = '<div class="avatar user">👤</div><div class="bubble">' + escapeHtml(text) + '</div>';
       } else {
-        msg.innerHTML = '<div class="avatar ai"><img src="logo.jpg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
+        msg.innerHTML = '<div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
       }
       chatBody.appendChild(msg);
       chatBody.scrollTop = chatBody.scrollHeight;
@@ -1071,7 +1071,7 @@
       const el = document.createElement('div');
       el.className = 'message ai';
       el.id = 'typingIndicator';
-      el.innerHTML = '<div class="avatar ai"><img src="logo.jpg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+      el.innerHTML = '<div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
       chatBody.appendChild(el);
       chatBody.scrollTop = chatBody.scrollHeight;
     }
@@ -1132,7 +1132,7 @@
       if (!confirm('تمسح المحادثة الحالية وتبدأ محادثة جديدة؟')) return;
       messages = [messages[0]];
       localStorage.removeItem(CHAT_STORAGE_KEY);
-      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="logo.jpg" alt="ريفن" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/raven-mark.svg" alt="ريفن" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
       playSound('click');
     });
 
