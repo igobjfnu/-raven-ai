@@ -1,9 +1,9 @@
 
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
+
 const ALLOWED_MODELS = new Set([
-  "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
-  "gemma2-9b-it",
-  "mixtral-8x7b-32768"
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b"
 ]);
 
 export default async (request) => {
@@ -13,9 +13,9 @@ export default async (request) => {
   };
 
   if (request.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405, headers
-    });
+    return new Response(JSON.stringify({
+      error: "Method not allowed"
+    }), { status: 405, headers });
   }
 
   const apiKey = process.env.GROQ_API_KEY;
@@ -28,26 +28,35 @@ export default async (request) => {
 
   try {
     const body = await request.json();
+
     const model = ALLOWED_MODELS.has(body.model)
       ? body.model
-      : "llama-3.3-70b-versatile";
+      : DEFAULT_MODEL;
 
-    if (!Array.isArray(body.messages) ||
-        body.messages.length < 1 ||
-        body.messages.length > 22) {
+    if (
+      !Array.isArray(body.messages) ||
+      body.messages.length < 1 ||
+      body.messages.length > 22
+    ) {
       return new Response(JSON.stringify({
         error: "صيغة المحادثة غير صالحة."
       }), { status: 400, headers });
     }
 
     const messages = body.messages.map((m) => {
-      if (!m ||
-          !["system", "user", "assistant"].includes(m.role) ||
-          typeof m.content !== "string" ||
-          m.content.length > 12000) {
+      if (
+        !m ||
+        !["system", "user", "assistant"].includes(m.role) ||
+        typeof m.content !== "string" ||
+        m.content.length > 12000
+      ) {
         throw new Error("رسالة غير صالحة أو طويلة جداً.");
       }
-      return { role: m.role, content: m.content };
+
+      return {
+        role: m.role,
+        content: m.content
+      };
     });
 
     const upstream = await fetch(
@@ -70,11 +79,13 @@ export default async (request) => {
     const result = await upstream.json().catch(() => ({}));
 
     if (!upstream.ok) {
-      const message = result?.error?.message ||
+      const message =
+        result?.error?.message ||
         "تعذر الوصول إلى مزود الذكاء الاصطناعي.";
-      return new Response(JSON.stringify({ error: message }), {
-        status: upstream.status, headers
-      });
+
+      return new Response(JSON.stringify({
+        error: message
+      }), { status: upstream.status, headers });
     }
 
     const reply = result?.choices?.[0]?.message?.content;
@@ -86,8 +97,10 @@ export default async (request) => {
     }
 
     return new Response(JSON.stringify({ reply }), {
-      status: 200, headers
+      status: 200,
+      headers
     });
+
   } catch (error) {
     return new Response(JSON.stringify({
       error: error.message || "حدث خطأ داخلي."
