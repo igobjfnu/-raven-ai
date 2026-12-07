@@ -1373,6 +1373,66 @@
       recognition.onerror = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
       try { recognition.start(); } catch(e) { alert('تعذر تشغيل المايكروفون. تحقق من الإذن.'); }
     });
+    // Local conversation archive: saved on this device.
+    const ARCHIVE_KEY = 'raven_conversations_v1';
+    let activeConversationId = localStorage.getItem('raven_active_conversation') || ('chat-' + Date.now());
+    function getArchive() { try { const a = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e) { return []; } }
+    function saveActiveConversation() {
+      const content = messages.filter(m => m.role !== 'system'); if (!content.length) return;
+      const archive = getArchive().filter(x => x.id !== activeConversationId);
+      const first = content.find(m => m.role === 'user');
+      archive.unshift({id:activeConversationId,title:(first ? first.content : 'محادثة جديدة').slice(0,55),updated:Date.now(),messages:content.slice(-40)});
+      localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive.slice(0,30))); renderConversationList();
+    }
+    function renderConversationList() {
+      const list = document.getElementById('conversationList'); if (!list) return; list.innerHTML = '';
+      const archive = getArchive();
+      if (!archive.length) { const p = document.createElement('p'); p.textContent = 'لا توجد محادثات محفوظة بعد'; p.style.color = 'var(--text-muted)'; list.appendChild(p); return; }
+      archive.forEach(item => {
+        const b = document.createElement('button'); b.className = 'conversation-item';
+        const title = document.createElement('span'); title.textContent = item.title || 'محادثة';
+        const date = document.createElement('small'); date.textContent = new Date(item.updated).toLocaleDateString();
+        b.append(title,date); b.addEventListener('click',() => openConversation(item.id)); list.appendChild(b);
+      });
+    }
+    function openConversation(id) {
+      saveActiveConversation(); const item = getArchive().find(x => x.id === id); if (!item) return;
+      activeConversationId = item.id; localStorage.setItem('raven_active_conversation',id);
+      messages = [messages[0],...(item.messages || [])]; localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(item.messages || []));
+      chatBody.innerHTML = ''; (item.messages || []).forEach(m => addMessage(m.content,m.role === 'user')); closeSidebar();
+    }
+    function startNewConversation() {
+      saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
+      messages = [messages[0]]; localStorage.removeItem(CHAT_STORAGE_KEY);
+      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/raven-mark.svg" alt="ريفن" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      hideSuggestions(); renderConversationList(); closeSidebar();
+    }
+    function openSidebar() { document.getElementById('ravenSidebar').classList.add('open'); document.getElementById('sidebarBackdrop').classList.add('show'); renderConversationList(); }
+    function closeSidebar() { document.getElementById('ravenSidebar').classList.remove('open'); document.getElementById('sidebarBackdrop').classList.remove('show'); }
+    document.getElementById('openSidebarBtn').addEventListener('click',openSidebar);
+    document.getElementById('closeSidebarBtn').addEventListener('click',closeSidebar);
+    document.getElementById('sidebarBackdrop').addEventListener('click',closeSidebar);
+    document.getElementById('sidebarNewChat').addEventListener('click',startNewConversation);
+    document.getElementById('sidebarSettingsBtn').addEventListener('click',() => { closeSidebar(); document.getElementById('settingsBtn').click(); });
+    document.getElementById('sidebarAccountBtn').addEventListener('click',() => { closeSidebar(); document.getElementById('loginBtn').click(); });
+    document.getElementById('sidebarThemeBtn').addEventListener('click',() => document.getElementById('themeBtn').click());
+    renderConversationList();
+    // 100 choices = 10 motion families multiplied by 10 speed levels.
+    const motionFamilies = ['slide','zoom','bounce','fade','flip','blur','glow','pop','rise','swing'];
+    const motionNames = ['انزلاق','تكبير','ارتداد','تلاشي','قلب','ضباب','توهج','انبثاق','صعود','تأرجح'];
+    const motionSelect = document.getElementById('motionSelect');
+    motionFamilies.forEach((family,i) => { for (let speed=1; speed<=10; speed++) { const o=document.createElement('option'); o.value=family+'-'+speed; o.textContent=motionNames[i]+' · مستوى '+speed; motionSelect.appendChild(o); } });
+    function applyMotion(value) { const p=String(value || 'slide-5').split('-'); const family=motionFamilies.includes(p[0])?p[0]:'slide'; const speed=Math.max(1,Math.min(10,Number(p[1])||5)); document.body.dataset.motionFamily=family; document.body.style.setProperty('--raven-motion-duration',(1.1-speed*.07)+'s'); localStorage.setItem('raven_motion',family+'-'+speed); }
+    motionSelect.value=localStorage.getItem('raven_motion') || 'slide-5'; applyMotion(motionSelect.value); motionSelect.addEventListener('change',()=>applyMotion(motionSelect.value));
+    const accentSelect=document.getElementById('accentSelect');
+    function applyAccent(value) { document.body.dataset.accent=value; localStorage.setItem('raven_accent',value); }
+    accentSelect.value=localStorage.getItem('raven_accent') || 'violet'; applyAccent(accentSelect.value); accentSelect.addEventListener('change',()=>applyAccent(accentSelect.value));
+    const fontScale=document.getElementById('fontScale');
+    function applyFontScale(value) { document.body.dataset.fontScale=value; localStorage.setItem('raven_font_scale',value); }
+    fontScale.value=localStorage.getItem('raven_font_scale') || '100'; applyFontScale(fontScale.value); fontScale.addEventListener('input',()=>applyFontScale(fontScale.value));
+    const typingAnimationToggle=document.getElementById('typingAnimationToggle');
+    typingAnimationToggle.checked=localStorage.getItem('raven_typing_animation')!=='off';
+    typingAnimationToggle.addEventListener('change',()=>localStorage.setItem('raven_typing_animation',typingAnimationToggle.checked?'on':'off'));
     const originalSendMessage = sendMessage;
     sendMessage = async function(text) {
       let prompt = (text || userInput.value).trim();
