@@ -600,6 +600,7 @@
     }
 
 
+    .settings-panel { overflow-y:auto; max-height:100dvh; }
     .suggestions { transition:opacity .35s ease, transform .35s ease; }
     .chat-menu-btn { border:1px solid var(--border);background:var(--bg-card);color:var(--text);border-radius:11px;width:40px;height:40px;cursor:pointer;font-size:1.15rem; }
     .message .bubble { animation-duration:var(--raven-motion-duration, .45s); }
@@ -1383,7 +1384,7 @@
       if (!SpeechRecognitionAPI) { alert('المتصفح لا يدعم التعرف الصوتي. جرّب Chrome محدّث واسمح بالمايكروفون.'); return; }
       const recognition = new SpeechRecognitionAPI(); recognition.lang = 'ar-IQ'; recognition.interimResults = false;
       recognition.onstart = () => { voiceBtn.classList.add('listening'); voiceBtn.textContent = '■'; };
-      recognition.onresult = async event => { userInput.value = event.results[0][0].transcript; updateComposerActions(); await sendMessage(); if (window.ravenLastReply) speakRaven(window.ravenLastReply); };
+      recognition.onresult = async event => { userInput.value = event.results[0][0].transcript; updateComposerActions(); window.ravenLastReply = ''; await sendMessage(); if (window.ravenLastReply) speakRaven(window.ravenLastReply); };
       recognition.onend = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
       recognition.onerror = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
       try { recognition.start(); } catch(e) { alert('تعذر تشغيل المايكروفون. تحقق من الإذن.'); }
