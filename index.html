@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>ريفن | Raven AI</title>
   <meta name="description" content="ريفن - ذكاء اصطناعي يفهم كل اللغات واللهجات" />
-  <link rel="icon" href="logo.jpg" type="image/jpeg" />
+  <link rel="icon" href="/raven-mark.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root, [data-theme="dark"] {
@@ -565,7 +565,9 @@
     @media (display-mode: standalone) {
       header { padding-top:max(.65rem,env(safe-area-inset-top)); }
       .chat-card { height:calc(100dvh - 100px); }
-      @media (max-width:720px) { .chat-card { height:calc(100dvh - 72px); } }
+    }
+    @media (display-mode: standalone) and (max-width:720px) {
+      .chat-card { height:calc(100dvh - 72px); }
     }
     @media (prefers-reduced-motion: reduce) {
       .splash-mark,.splash-orbit,.splash-loader span { animation:none!important; }
@@ -682,7 +684,7 @@
           <li><a href="#languages">اللغات</a></li>
         </ul>
         <div class="nav-actions">
-          <button class="icon-btn install-app-btn" id="installAppBtn" title="تثبيت ريفن كتطبيق" hidden>＋</button>
+          <button class="icon-btn install-app-btn" id="installAppBtn" title="تثبيت ريفن كتطبيق">＋</button>
           <div class="user-badge" id="userBadge">
             <span id="userNameDisplay">مستخدم</span>
           </div>
