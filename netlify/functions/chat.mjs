@@ -18,7 +18,7 @@ export default async (request) => {
     }), { status: 405, headers });
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY?.trim();
 
   if (!apiKey) {
     return new Response(JSON.stringify({
