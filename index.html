@@ -580,6 +580,9 @@
     body.raven-app-mode .chat-card { max-width:none; width:100%; height:calc(100dvh - 76px); min-height:420px; margin:0; border-radius:0; border-inline:0; display:flex; flex-direction:column; }
     body.raven-app-mode .chat-body { flex:1 1 auto; min-height:0; max-height:none; overscroll-behavior:contain; }
     body.raven-app-mode .chat-header .dot { width:10px;height:10px; }
+
+    .message-downloads { display:flex; flex-wrap:wrap; gap:.45rem; margin:.55rem .1rem 0; }
+    .message-downloads .composer-tool { font-size:.75rem; }
     .chat-input-area { display:flex; flex-direction:column; gap:.55rem; }
     .composer-tools { display:flex; align-items:center; gap:.55rem; }
     .composer-tool { border:1px solid var(--border); background:var(--bg-card); color:var(--text); border-radius:999px; padding:.48rem .85rem; font:inherit; font-size:.82rem; cursor:pointer; }
@@ -1078,9 +1081,35 @@
       const msg = document.createElement('div');
       msg.className = 'message ' + (isUser ? 'user' : 'ai');
       if (isUser) {
-        msg.innerHTML = '<div class="avatar user">👤</div><div class="bubble">' + escapeHtml(text) + '</div>';
+        const visibleText = window.ravenDisplayText || text;
+        window.ravenDisplayText = '';
+        msg.innerHTML = '<div class="avatar user">👤</div><div class="bubble">' + escapeHtml(visibleText) + '</div>';
       } else {
         msg.innerHTML = '<div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
+        const codeBlocks = [...String(text).matchAll(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g)];
+        if (codeBlocks.length) {
+          const downloads = document.createElement('div');
+          downloads.className = 'message-downloads';
+          codeBlocks.forEach((match, index) => {
+            const language = (match[1] || 'txt').toLowerCase();
+            const extension = ({javascript:'js', js:'js', python:'py', py:'py', html:'html', css:'css', json:'json', xml:'xml', markdown:'md', md:'md', bash:'sh', sh:'sh', sql:'sql', java:'java', csharp:'cs', cpp:'cpp', typescript:'ts', ts:'ts'})[language] || 'txt';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'composer-tool';
+            button.textContent = '⬇ تحميل الملف ' + (index + 1) + ' .' + extension;
+            button.addEventListener('click', () => {
+              const blob = new Blob([match[2]], { type: 'text/plain;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'raven-file-' + (index + 1) + '.' + extension;
+              link.click();
+              URL.revokeObjectURL(url);
+            });
+            downloads.appendChild(button);
+          });
+          msg.appendChild(downloads);
+        }
       }
       chatBody.appendChild(msg);
       chatBody.scrollTop = chatBody.scrollHeight;
@@ -1191,6 +1220,12 @@
       }
       try {
         attachedText = await file.text();
+        if (attachedText.length > 10000) {
+          attachedText = '';
+          alert('محتوى الملف أطول من الحد الحالي (10 آلاف حرف). اختصره أو قسّمه إلى ملفين.');
+          attachmentInput.value = '';
+          return;
+        }
         attachedName = file.name;
         attachmentPreview.hidden = false;
         attachmentPreview.textContent = '📎 ' + file.name + ' · جاهز للإرسال';
@@ -1227,6 +1262,7 @@
         prompt = 'قدّم إجابة أكثر عمقاً وتنظيماً، تحقق من الافتراضات، واشرح الخطوات والنتيجة بوضوح دون ادعاء قدرات غير متاحة.\n\n' + prompt;
       }
       if (!prompt.trim()) return;
+      window.ravenDisplayText = (text || userInput.value || '').trim() + (attachedName ? '\n📎 ملف مرفق: ' + attachedName : '');
       clearAttachment();
       deepThinkEnabled = false;
       deepThinkBtn.classList.remove('active');
