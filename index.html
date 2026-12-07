@@ -1248,7 +1248,9 @@
       addMessage(text, true);
       messages.push({ role: 'user', content: text });
       saveChatHistory();
+      if (typeof saveActiveConversation === 'function') saveActiveConversation();
       userInput.value = '';
+      if (typeof updateComposerActions === 'function') updateComposerActions();
       sendBtn.disabled = true;
       playSound('send');
       showTyping();
@@ -1257,7 +1259,9 @@
         const reply = await callGroq(text);
         removeTyping();
         addMessage(reply, false);
+        window.ravenLastReply = reply;
         saveChatHistory();
+        if (typeof saveActiveConversation === 'function') saveActiveConversation();
         playSound('receive');
       } catch (err) {
         removeTyping();
