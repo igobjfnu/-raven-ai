@@ -1333,6 +1333,46 @@
       deepThinkBtn.setAttribute('aria-pressed', String(deepThinkEnabled));
     });
 
+    // Starter suggestions disappear after 30 seconds or when the user types.
+    const suggestionsBar = document.getElementById('suggestionsBar');
+    let suggestionsTimer = window.setTimeout(() => suggestionsBar && suggestionsBar.classList.add('suggestions-hidden'), 30000);
+    function hideSuggestions() { if (!suggestionsBar) return; window.clearTimeout(suggestionsTimer); suggestionsBar.classList.add('suggestions-hidden'); }
+    userInput.addEventListener('focus', hideSuggestions);
+    userInput.addEventListener('input', () => { if (userInput.value.trim()) hideSuggestions(); });
+    const plusBtn = document.getElementById('plusBtn');
+    const plusMenu = document.getElementById('plusMenu');
+    plusBtn.addEventListener('click', () => { plusMenu.hidden = !plusMenu.hidden; plusBtn.classList.toggle('open', !plusMenu.hidden); });
+    document.getElementById('attachBtn').addEventListener('click', () => attachmentInput.click());
+    const cameraInput = document.getElementById('cameraInput');
+    const photoInput = document.getElementById('photoInput');
+    document.getElementById('cameraBtn').addEventListener('click', () => cameraInput.click());
+    document.getElementById('photoBtn').addEventListener('click', () => photoInput.click());
+    [cameraInput, photoInput].forEach(input => input.addEventListener('change', () => {
+      const file = input.files && input.files[0]; if (!file) return;
+      attachmentPreview.hidden = false;
+      attachmentPreview.textContent = 'تم اختيار الصورة: ' + file.name + ' · تحليل الصور يحتاج ربط نموذج رؤية أولاً.';
+      input.value = ''; plusMenu.hidden = true; plusBtn.classList.remove('open');
+    }));
+    const voiceBtn = document.getElementById('voiceBtn');
+    function updateComposerActions() { const hasText = !!userInput.value.trim(); sendBtn.hidden = !hasText; voiceBtn.hidden = hasText; }
+    userInput.addEventListener('input', updateComposerActions); updateComposerActions();
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function speakRaven(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
+      utterance.lang = /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en-US';
+      window.speechSynthesis.speak(utterance);
+    }
+    voiceBtn.addEventListener('click', () => {
+      if (!SpeechRecognitionAPI) { alert('المتصفح لا يدعم التعرف الصوتي. جرّب Chrome محدّث واسمح بالمايكروفون.'); return; }
+      const recognition = new SpeechRecognitionAPI(); recognition.lang = 'ar-IQ'; recognition.interimResults = false;
+      recognition.onstart = () => { voiceBtn.classList.add('listening'); voiceBtn.textContent = '■'; };
+      recognition.onresult = async event => { userInput.value = event.results[0][0].transcript; updateComposerActions(); await sendMessage(); if (window.ravenLastReply) speakRaven(window.ravenLastReply); };
+      recognition.onend = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
+      recognition.onerror = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
+      try { recognition.start(); } catch(e) { alert('تعذر تشغيل المايكروفون. تحقق من الإذن.'); }
+    });
     const originalSendMessage = sendMessage;
     sendMessage = async function(text) {
       let prompt = (text || userInput.value).trim();
