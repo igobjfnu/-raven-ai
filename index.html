@@ -991,18 +991,24 @@
 
     // ========== Theme ==========
     const html = document.documentElement;
-    const themeBtn = document.getElementById('themeBtn');
-    const savedTheme = localStorage.getItem('raven_theme') || 'dark';
-    html.setAttribute('data-theme', savedTheme);
-    themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
-
-    themeBtn.addEventListener('click', () => {
-      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      localStorage.setItem('raven_theme', next);
-      themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
-      playSound('click');
-    });
+    const themeModeSelect = document.getElementById('themeModeSelect');
+    const backgroundSelect = document.getElementById('backgroundSelect');
+    function applyThemeMode(value) {
+      const safe = ['light','dim','dark','black'].includes(value) ? value : 'dark';
+      html.setAttribute('data-theme', safe);
+      localStorage.setItem('raven_theme', safe);
+      if (themeModeSelect) themeModeSelect.value = safe;
+    }
+    function applyBackground(value) {
+      const safe = ['glow','plain','grid','stars'].includes(value) ? value : 'glow';
+      document.body.dataset.background = safe;
+      localStorage.setItem('raven_background', safe);
+      if (backgroundSelect) backgroundSelect.value = safe;
+    }
+    applyThemeMode(localStorage.getItem('raven_theme') || 'dark');
+    applyBackground(localStorage.getItem('raven_background') || 'glow');
+    themeModeSelect.addEventListener('change', () => applyThemeMode(themeModeSelect.value));
+    backgroundSelect.addEventListener('change', () => applyBackground(backgroundSelect.value));
 
     // ========== Sound (Web Audio) ==========
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1044,15 +1050,19 @@
     // ========== Settings ==========
     const settingsPanel = document.getElementById('settingsPanel');
     const overlaySettings = document.getElementById('overlaySettings');
-    document.getElementById('settingsBtn').addEventListener('click', () => {
+    function openSettings() {
       document.getElementById('modelSelect').value = model;
       document.getElementById('soundToggle').checked = soundOn;
       motionSelect.value = localStorage.getItem('raven_motion') || 'slide-5';
       accentSelect.value = localStorage.getItem('raven_accent') || 'violet';
       fontScale.value = localStorage.getItem('raven_font_scale') || '100';
+      themeModeSelect.value = localStorage.getItem('raven_theme') || 'dark';
+      backgroundSelect.value = localStorage.getItem('raven_background') || 'glow';
+      document.getElementById('voiceSelect').value = localStorage.getItem('raven_voice') || '';
+      document.getElementById('autoSpeakToggle').checked = localStorage.getItem('raven_auto_speak') === 'on';
       settingsPanel.classList.add('open');
       overlaySettings.classList.add('show');
-    });
+    }
     function closeSettings() {
       settingsPanel.classList.remove('open');
       overlaySettings.classList.remove('show');
@@ -1062,6 +1072,10 @@
 
     document.getElementById('saveSettings').addEventListener('click', () => {
       model = document.getElementById('modelSelect').value;
+      applyThemeMode(themeModeSelect.value);
+      applyBackground(backgroundSelect.value);
+      localStorage.setItem('raven_voice', document.getElementById('voiceSelect').value);
+      localStorage.setItem('raven_auto_speak', document.getElementById('autoSpeakToggle').checked ? 'on' : 'off');
       soundOn = document.getElementById('soundToggle').checked;
       localStorage.setItem('raven_model', model);
       localStorage.setItem('raven_sound', soundOn ? 'on' : 'off');
@@ -1083,10 +1097,10 @@
       if (currentUser) {
         userBadge.classList.add('show');
         document.getElementById('userNameDisplay').textContent = currentUser.name || currentUser.email.split('@')[0];
-        loginBtn.textContent = 'خروج';
+        loginBtn.hidden = true;
       } else {
         userBadge.classList.remove('show');
-        loginBtn.textContent = 'دخول';
+        loginBtn.hidden = true;
       }
     }
     updateUserUI();
@@ -1307,6 +1321,7 @@
         removeTyping();
         addMessage(reply, false);
         window.ravenLastReply = reply;
+        if (voiceCallActive || localStorage.getItem('raven_auto_speak') === 'on') speakRaven(reply);
         saveChatHistory();
         if (typeof saveActiveConversation === 'function') saveActiveConversation();
         playSound('receive');
@@ -1408,18 +1423,68 @@
     function updateComposerActions() { const hasText = !!userInput.value.trim(); sendBtn.hidden = !hasText; voiceBtn.hidden = hasText; }
     userInput.addEventListener('input', updateComposerActions); updateComposerActions();
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let voiceCallActive = false;
+    let voiceCallRecognition = null;
+    function getSelectedVoice() {
+      const selected = localStorage.getItem('raven_voice') || '';
+      return (window.speechSynthesis?.getVoices() || []).find(v => v.name === selected) || null;
+    }
     function speakRaven(text) {
-      if (!('speechSynthesis' in window)) return;
+      if (!('speechSynthesis' in window) || !text) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
       utterance.lang = /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en-US';
+      const voice = getSelectedVoice();
+      if (voice) utterance.voice = voice;
+      utterance.onend = () => { if (voiceCallActive) startVoiceListening(); };
+      utterance.onerror = () => { if (voiceCallActive) startVoiceListening(); };
       window.speechSynthesis.speak(utterance);
     }
+    function startVoiceListening() {
+      if (!voiceCallActive || !SpeechRecognitionAPI || voiceCallRecognition) return;
+      const recognition = new SpeechRecognitionAPI();
+      voiceCallRecognition = recognition;
+      recognition.lang = 'ar-IQ';
+      recognition.interimResults = false;
+      recognition.continuous = false;
+      recognition.onresult = async event => {
+        const spoken = event.results?.[0]?.[0]?.transcript || '';
+        if (!spoken.trim()) return;
+        window.ravenLastReply = '';
+        await sendMessage(spoken);
+        if (window.ravenLastReply) speakRaven(window.ravenLastReply);
+      };
+      recognition.onend = () => {
+        voiceCallRecognition = null;
+        if (voiceCallActive && !window.speechSynthesis?.speaking) setTimeout(startVoiceListening, 650);
+      };
+      recognition.onerror = () => { voiceCallRecognition = null; if (voiceCallActive) setTimeout(startVoiceListening, 1200); };
+      try { recognition.start(); } catch (e) { voiceCallRecognition = null; }
+    }
+    function stopVoiceCall() {
+      voiceCallActive = false;
+      if (voiceCallRecognition) { try { voiceCallRecognition.stop(); } catch(e) {} voiceCallRecognition = null; }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      voiceCallBtn.classList.remove('active');
+      voiceCallBtn.textContent = '🎧';
+      voiceCallBtn.title = 'بدء المحادثة الصوتية';
+    }
+    const voiceCallBtn = document.getElementById('voiceCallBtn');
+    voiceCallBtn.addEventListener('click', () => {
+      if (!SpeechRecognitionAPI) { alert('المتصفح لا يدعم المحادثة الصوتية. استخدم Chrome واسمح بالمايكروفون.'); return; }
+      if (voiceCallActive) { stopVoiceCall(); return; }
+      voiceCallActive = true;
+      voiceCallBtn.classList.add('active');
+      voiceCallBtn.textContent = '■';
+      voiceCallBtn.title = 'إنهاء المحادثة الصوتية';
+      startVoiceListening();
+    });
     voiceBtn.addEventListener('click', () => {
       if (!SpeechRecognitionAPI) { alert('المتصفح لا يدعم التعرف الصوتي. جرّب Chrome محدّث واسمح بالمايكروفون.'); return; }
-      const recognition = new SpeechRecognitionAPI(); recognition.lang = 'ar-IQ'; recognition.interimResults = false;
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'ar-IQ'; recognition.interimResults = false;
       recognition.onstart = () => { voiceBtn.classList.add('listening'); voiceBtn.textContent = '■'; };
-      recognition.onresult = async event => { userInput.value = event.results[0][0].transcript; updateComposerActions(); window.ravenLastReply = ''; await sendMessage(); if (window.ravenLastReply) speakRaven(window.ravenLastReply); };
+      recognition.onresult = async event => { userInput.value = event.results[0][0].transcript; updateComposerActions(); window.ravenLastReply = ''; await sendMessage(); };
       recognition.onend = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
       recognition.onerror = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
       try { recognition.start(); } catch(e) { alert('تعذر تشغيل المايكروفون. تحقق من الإذن.'); }
@@ -1464,7 +1529,7 @@
     document.getElementById('closeSidebarBtn').addEventListener('click',closeSidebar);
     document.getElementById('sidebarBackdrop').addEventListener('click',closeSidebar);
     document.getElementById('sidebarNewChat').addEventListener('click',startNewConversation);
-    document.getElementById('sidebarSettingsBtn').addEventListener('click',() => { closeSidebar(); document.getElementById('settingsBtn').click(); });
+    document.getElementById('sidebarSettingsBtn').addEventListener('click',() => { closeSidebar(); openSettings(); });
     document.getElementById('sidebarAccountBtn').addEventListener('click',() => {
       closeSidebar();
       if (currentUser) alert('الحساب الحالي: ' + (currentUser.name || currentUser.email));
@@ -1481,6 +1546,17 @@
     motionSelect.value=localStorage.getItem('raven_motion') || 'slide-5'; applyMotion(motionSelect.value); motionSelect.addEventListener('change',()=>applyMotion(motionSelect.value));
     const accentSelect=document.getElementById('accentSelect');
     function applyAccent(value) { document.body.dataset.accent=value; localStorage.setItem('raven_accent',value); }
+    const voiceSelect = document.getElementById('voiceSelect');
+    function loadSpeechVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const previous = localStorage.getItem('raven_voice') || '';
+      const voices = window.speechSynthesis.getVoices();
+      voiceSelect.innerHTML = '<option value="">الصوت الافتراضي</option>';
+      voices.forEach(v => { const option=document.createElement('option'); option.value=v.name; option.textContent=v.name+' · '+v.lang; voiceSelect.appendChild(option); });
+      voiceSelect.value = previous;
+    }
+    if ('speechSynthesis' in window) { loadSpeechVoices(); window.speechSynthesis.onvoiceschanged = loadSpeechVoices; }
+    document.getElementById('autoSpeakToggle').addEventListener('change',e=>localStorage.setItem('raven_auto_speak',e.target.checked?'on':'off'));
     accentSelect.value=localStorage.getItem('raven_accent') || 'violet'; applyAccent(accentSelect.value); accentSelect.addEventListener('change',()=>applyAccent(accentSelect.value));
     const fontScale=document.getElementById('fontScale');
     function applyFontScale(value) { document.body.dataset.fontScale=value; localStorage.setItem('raven_font_scale',value); }
@@ -1530,13 +1606,16 @@
     sessionStorage.setItem('raven_intro_seen', '1');
 
     let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installAppBtn');
+    const appIsInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (appIsInstalled) installBtn.hidden = true;
+    window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredInstallPrompt = null; });
     window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       deferredInstallPrompt = event;
       const installBtn = document.getElementById('installAppBtn');
       if (installBtn) installBtn.hidden = false;
     });
-    const installBtn = document.getElementById('installAppBtn');
     if (installBtn) installBtn.addEventListener('click', async () => {
       if (!deferredInstallPrompt) {
         alert('من قائمة المتصفح اختَر «إضافة إلى الشاشة الرئيسية».');
