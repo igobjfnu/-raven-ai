@@ -837,7 +837,8 @@
         </ul>
         <div class="nav-actions">
           <button class="icon-btn install-app-btn" id="installAppBtn" title="إضافة ريفن إلى الشاشة الرئيسية">＋</button>
-          <button class="btn btn-primary" id="loginBtn" style="padding:0.5rem 1rem;font-size:0.85rem">دخول</button>
+          <button class="btn btn-primary" id="loginBtn" style="padding:0.5rem 1rem;font-size:0.85rem" hidden>دخول</button>
+          <div class="user-badge" id="userBadge" hidden><span id="userNameDisplay">مستخدم</span></div>
         </div>
       </nav>
       <div class="mobile-menu" id="mobileMenu">
@@ -1186,16 +1187,7 @@
     });
     backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
-    const menuBtn = document.getElementById('menuBtn');
     const mobileMenu = document.getElementById('mobileMenu');
-    menuBtn.addEventListener('click', () => {
-      menuBtn.classList.toggle('active');
-      mobileMenu.classList.toggle('open');
-    });
-    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-      menuBtn.classList.remove('active');
-      mobileMenu.classList.remove('open');
-    }));
 
     // ========== Chat ==========
     const chatBody = document.getElementById('chatBody');
@@ -1534,7 +1526,7 @@
       if (currentUser) alert('الحساب الحالي: ' + (currentUser.name || currentUser.email));
       else document.getElementById('loginBtn').click();
     });
-    document.getElementById('sidebarThemeBtn').addEventListener('click',() => document.getElementById('themeBtn').click());
+    document.getElementById('sidebarThemeBtn').addEventListener('click',() => { closeSidebar(); openSettings(); });
     renderConversationList();
     // 100 choices = 10 motion families multiplied by 10 speed levels.
     const motionFamilies = ['slide','zoom','bounce','fade','flip','blur','glow','pop','rise','swing'];
