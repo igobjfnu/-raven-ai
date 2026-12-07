@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "RAVEN AI by Noorai",
+  "short_name": "RAVEN",
+  "description": "مساعدك الذكي من شركة Noorai",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080a14",
+  "theme_color": "#080a14",
+  "icons": [
+    { "src": "/raven-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
