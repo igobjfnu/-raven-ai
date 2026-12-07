@@ -562,8 +562,6 @@
     body.raven-app-mode .demo-section > .container { width:100%; max-width:none; }
     body.raven-app-mode .chat-card { max-width:none; width:100%; height:calc(100dvh - 76px); min-height:420px; margin:0; border-radius:0; border-inline:0; display:flex; flex-direction:column; }
     body.raven-app-mode .chat-body { flex:1 1 auto; min-height:0; max-height:none; overscroll-behavior:contain; }
-    body.raven-app-mode .chat-header .dot { width:10px;height:10px; }
-
     .message-downloads { display:flex; flex-wrap:wrap; gap:.45rem; margin:.55rem .1rem 0; }
     .message-downloads .composer-tool { font-size:.75rem; }
     .chat-input-area { display:flex; flex-direction:column; gap:.55rem; }
@@ -758,7 +756,7 @@
 
   <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
   <aside class="raven-sidebar" id="ravenSidebar" aria-label="القائمة الرئيسية">
-    <div class="sidebar-top"><strong>ريفن <small>NOORAI</small></strong><button id="closeSidebarBtn" type="button">×</button></div>
+    <div class="sidebar-top"><strong>ChatNova <small>NOORAI</small></strong><button id="closeSidebarBtn" type="button">×</button></div>
     <button class="sidebar-new-chat" id="sidebarNewChat" type="button">＋ محادثة جديدة</button>
     <div class="sidebar-section-title">المحادثات السابقة</div>
     <div class="conversation-list" id="conversationList"></div>
@@ -816,7 +814,7 @@
           <li><a href="#languages">اللغات</a></li>
         </ul>
         <div class="nav-actions">
-          <button class="icon-btn install-app-btn" id="installAppBtn" title="إضافة ريفن إلى الشاشة الرئيسية">＋</button>
+          <button class="icon-btn install-app-btn" id="installAppBtn" title="إضافة ChatNova إلى الشاشة الرئيسية">＋</button>
           <button class="btn btn-primary" id="loginBtn" style="padding:0.5rem 1rem;font-size:0.85rem">دخول</button>
           <div class="user-badge" id="userBadge" hidden><span id="userNameDisplay">مستخدم</span></div>
         </div>
@@ -832,7 +830,7 @@
   <section class="hero">
     <div class="container">
       <div class="badge">مساعد ذكي • يدعم العربية</div>
-      <h1>ريفن — يفهمك<br />بكل لغة ولهجة</h1>
+      <h1>ChatNova — يفهمك<br />بكل لغة ولهجة</h1>
       <p>مساعدك الذكي اللي يتكلم فصحى وعامية (عراقي، مصري، خليجي...) ويكتب ويبرمج ويترجم.</p>
       <div class="hero-btns">
         <a href="#demo" class="btn btn-primary">ابدأ المحادثة ←</a>
@@ -891,7 +889,7 @@
           <div class="composer-main">
             <button class="composer-tool plus-button" id="plusBtn" type="button" aria-label="إضافة مرفق">＋</button>
             <button class="voice-call-btn" id="voiceCallBtn" type="button" aria-label="بدء المحادثة الصوتية" title="محادثة صوتية">🎧</button>
-            <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ريفن..." autocomplete="off" aria-label="اكتب رسالتك" />
+            <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ChatNova..." autocomplete="off" aria-label="اكتب رسالتك" />
             <button class="voice-btn" id="voiceBtn" type="button" aria-label="محادثة صوتية">🎙</button>
             <button class="send-btn" id="sendBtn" aria-label="إرسال" hidden>↑</button>
           </div>
@@ -904,7 +902,7 @@
   <section class="features" id="features">
     <div class="container">
       <div class="section-title">
-        <h2>مميزات ريفن</h2>
+        <h2>مميزات ChatNova</h2>
         <p>قدرات متقدمة في مكان واحد</p>
       </div>
       <div class="features-grid">
@@ -926,7 +924,7 @@
     <div class="container">
       <div class="section-title">
         <h2>يفهمك بأي لهجة</h2>
-        <p>اكتب فصحى أو عامية... ريفن يفهمك</p>
+        <p>اكتب فصحى أو عامية... ChatNova يفهمك</p>
       </div>
       <div class="lang-pills">
         <span class="lang-pill">العربية الفصحى</span>
@@ -944,9 +942,9 @@
   <section class="cta">
     <div class="container">
       <div class="cta-box">
-        <h2>جاهز تجرب ريفن؟</h2>
-        <p>اتصل بخادم ريفن وابدأ المحادثة</p>
-        <a href="#demo" class="btn btn-primary">تحدث مع ريفن</a>
+        <h2>جاهز تجرب ChatNova؟</h2>
+        <p>اتصل بخادم ChatNova وابدأ المحادثة</p>
+        <a href="#demo" class="btn btn-primary">تحدث مع ChatNova</a>
       </div>
     </div>
   </section>
@@ -1066,7 +1064,7 @@
       applyFontScale(fontScale.value);
       closeSettings();
       playSound('click');
-      addMessage('تم حفظ إعدادات ريفن ✓', false);
+      addMessage('تم حفظ إعدادات ChatNova ✓', false);
     });
 
     // ========== Auth ==========
@@ -1186,7 +1184,7 @@
     }
 
     let messages = [
-      { role: 'system', content: 'أنت ريفن (RAVEN)، مساعد ذكاء اصطناعي من شركة Noorai. عرّف عن نفسك عند السؤال بأنك من تطوير Noorai، ولا تدّعِ أنك ChatGPT أو Claude أو Gemini أو أنك متصل بهذه النماذج. تواصل مع المستخدم بلغته ولهجته، وفضّل اللهجة العراقية عندما يكتب بها. ساعد في المحادثة والكتابة والبرمجة والترجمة والتلخيص والتحليل والتعلم والعصف الذهني وشرح المفاهيم. كن واضحاً ودقيقاً، واذكر حدود قدراتك بصدق.' }
+      { role: 'system', content: 'أنت ChatNova (RAVEN)، مساعد ذكاء اصطناعي من شركة Noorai. عرّف عن نفسك عند السؤال بأنك من تطوير Noorai، ولا تدّعِ أنك ChatGPT أو Claude أو Gemini أو أنك متصل بهذه النماذج. تواصل مع المستخدم بلغته ولهجته، وفضّل اللهجة العراقية عندما يكتب بها. ساعد في المحادثة والكتابة والبرمجة والترجمة والتلخيص والتحليل والتعلم والعصف الذهني وشرح المفاهيم. كن واضحاً ودقيقاً، واذكر حدود قدراتك بصدق.' }
     ];
     messages = [messages[0], ...restoreChatHistory()];
 
