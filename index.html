@@ -42,6 +42,8 @@
       --input-bg: #ffffff;
     }
 
+    [data-theme="dim"] { --bg:#17191f;--bg-card:#222630;--bg-soft:#2b303b;--primary:#8b7cf6;--primary-hover:#7767e8;--accent:#65c7d0;--text:#e5e7eb;--text-muted:#a4aab5;--border:rgba(160,160,190,.25);--success:#4ade80;--shadow:0 20px 55px #0005;--input-bg:#191c24; }
+    [data-theme="black"] { --bg:#000;--bg-card:#09090d;--bg-soft:#111116;--primary:#9868ff;--primary-hover:#8050e8;--accent:#42d7eb;--text:#f7f7fb;--text-muted:#9999a8;--border:rgba(150,120,255,.25);--success:#22c55e;--shadow:0 20px 55px #0009;--input-bg:#030306; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
@@ -703,6 +705,40 @@
       .stats { gap: 1.3rem; }
       .chat-body { min-height: 220px; }
     }
+
+    /* RAVEN app layout */
+    html,body{height:100%;min-height:100%;overflow:hidden}
+    body{height:100dvh;min-height:100dvh;display:flex;flex-direction:column}
+    .bg-glow{background:radial-gradient(ellipse 75% 35% at 50% 0%,rgba(139,92,246,.13),transparent 75%)}
+    body[data-background="plain"] .bg-glow{background:none}
+    body[data-background="grid"] .bg-glow{background-image:linear-gradient(rgba(139,92,246,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.055) 1px,transparent 1px);background-size:28px 28px}
+    body[data-background="stars"] .bg-glow{background-image:radial-gradient(2px 2px at 20% 20%,#ffffff35 50%,transparent 100%),radial-gradient(2px 2px at 70% 40%,#ffffff30 50%,transparent 100%),radial-gradient(1px 1px at 40% 80%,#ffffff40 50%,transparent 100%)}
+    #header{position:relative;top:auto;flex:0 0 auto;padding:.45rem 0;background:var(--bg)}
+    #header .container{width:100%;padding:0 14px}
+    #header nav{min-height:52px;justify-content:center}
+    #header .logo{margin-inline:auto}
+    #header .nav-links,#header .mobile-menu,#header .user-badge,#header .menu-btn{display:none!important}
+    #header .nav-actions{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);gap:8px}
+    #header .nav-actions #loginBtn{display:none!important}
+    #header .install-app-btn{display:grid;place-items:center}
+    #header .install-app-btn[hidden]{display:none!important}
+    .hero,.features,#languages,footer{display:none!important}
+    .demo-section{flex:1;min-height:0;padding:0!important;margin:0!important;display:flex}
+    .demo-section>.container{width:100%;max-width:none;height:100%;padding:0}
+    .chat-card{height:100%;min-height:0;max-height:none;border-radius:0;border-inline:0;border-bottom:0;display:flex;flex-direction:column}
+    .chat-header{flex:0 0 auto}
+    .chat-body{flex:1 1 auto;min-height:0;max-height:none;height:auto;overscroll-behavior:contain}
+    .chat-input-area{flex:0 0 auto;padding-bottom:max(.7rem,env(safe-area-inset-bottom))}
+    .settings-section-title{font-size:.92rem;margin:1.15rem 0 .65rem;padding-bottom:.45rem;border-bottom:1px solid var(--border);color:var(--accent)}
+    .settings-select{width:100%;padding:.72rem;border-radius:11px;background:var(--input-bg);color:var(--text);border:1px solid var(--border);font:inherit}
+    .voice-call-btn{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:1px solid var(--border);background:var(--bg-soft);color:var(--text);font-size:1.15rem;cursor:pointer}
+    .voice-call-btn.active{background:var(--primary);box-shadow:0 0 22px color-mix(in srgb,var(--primary) 55%,transparent);animation:voicePulse 1.5s infinite}
+    @keyframes voicePulse{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--primary) 12%,transparent)}}
+    .message.ai .bubble{animation:replyArrive .42s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes replyArrive{from{opacity:0;transform:translateY(12px) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+    @media(max-width:720px){#header{padding:.35rem 0}.chat-header{padding:.65rem .7rem}.chat-body{padding:1rem .7rem}.chat-input-area{padding:.65rem}}
+    @media(prefers-reduced-motion:reduce){.message.ai .bubble,.voice-call-btn.active{animation:none!important}}
+
   </style>
 </head>
 <body>
@@ -759,6 +795,11 @@
   <div class="settings-panel" id="settingsPanel">
     <h3>⚙️ إعدادات ريفن</h3>
     <p class="hint" style="margin-bottom:1.2rem">الاتصال بالذكاء الاصطناعي يتم عبر خادم ريفن بشكل آمن. تگدر تغيّر الموديل والصوت من هنا.</p>
+    <h4 class="settings-section-title">🌓 المظهر والخلفية</h4>
+    <div class="form-group"><label for="themeModeSelect">نمط الألوان</label><select id="themeModeSelect" class="settings-select"><option value="light">شمسي / فاتح</option><option value="dim">داكن هادئ</option><option value="dark">ليلي</option><option value="black">أسود OLED</option></select></div>
+    <div class="form-group"><label for="backgroundSelect">خلفية التطبيق</label><select id="backgroundSelect" class="settings-select"><option value="glow">توهج متدرج</option><option value="plain">سادة</option><option value="grid">شبكة تقنية</option><option value="stars">نجوم هادئة</option></select></div>
+    <div class="form-group"><label for="accentSelect">لون ريفن</label><select id="accentSelect" class="settings-select"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
+    <h4 class="settings-section-title">🧠 الذكاء الاصطناعي</h4>
     <div class="form-group">
       <label>الموديل</label>
       <select id="modelSelect" style="width:100%;padding:0.7rem;border-radius:10px;border:1px solid rgba(128,128,128,0.2);background:var(--input-bg);color:var(--text);font-family:inherit">
@@ -773,10 +814,12 @@
       </label>
     </div>
     <button class="btn btn-primary" id="saveSettings" style="width:100%;justify-content:center">حفظ الإعدادات</button>
-    <div class="form-group"><label for="accentSelect">لون الواجهة</label><select id="accentSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
-    <div class="form-group"><label for="motionSelect">حركة الواجهة (100 نمط)</label><select id="motionSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"></select></div>
+<div class="form-group"><label for="motionSelect">حركة الواجهة (100 نمط)</label><select id="motionSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"></select></div>
     <div class="form-group"><label for="fontScale">حجم النص</label><input id="fontScale" type="range" min="90" max="120" value="100" style="width:100%" /></div>
     <div class="form-group"><label><input id="typingAnimationToggle" type="checkbox" checked /> تأثير الكتابة التدريجي</label></div>
+    <h4 class="settings-section-title">🎙️ الصوت والمحادثة</h4>
+    <div class="form-group"><label for="voiceSelect">صوت ريفن</label><select id="voiceSelect" class="settings-select"><option value="">الصوت الافتراضي</option></select></div>
+    <div class="form-group"><label><input id="autoSpeakToggle" type="checkbox" /> قراءة الردود بصوت تلقائياً</label></div>
     <button class="btn btn-ghost" id="closeSettings" style="width:100%;justify-content:center;margin-top:0.6rem">إغلاق</button>
   </div>
 
@@ -793,14 +836,8 @@
           <li><a href="#languages">اللغات</a></li>
         </ul>
         <div class="nav-actions">
-          <button class="icon-btn install-app-btn" id="installAppBtn" title="تثبيت ريفن كتطبيق">＋</button>
-          <div class="user-badge" id="userBadge">
-            <span id="userNameDisplay">مستخدم</span>
-          </div>
-          <button class="icon-btn" id="themeBtn" title="تبديل الوضع">🌙</button>
-          <button class="icon-btn" id="settingsBtn" title="الإعدادات">⚙️</button>
+          <button class="icon-btn install-app-btn" id="installAppBtn" title="إضافة ريفن إلى الشاشة الرئيسية" hidden>＋</button>
           <button class="btn btn-primary" id="loginBtn" style="padding:0.5rem 1rem;font-size:0.85rem">دخول</button>
-          <button class="menu-btn" id="menuBtn"><span></span><span></span><span></span></button>
         </div>
       </nav>
       <div class="mobile-menu" id="mobileMenu">
@@ -833,10 +870,7 @@
       <div class="chat-card">
         <div class="chat-header">
           <button class="chat-menu-btn" id="openSidebarBtn" type="button" aria-label="القائمة">☰</button>
-          <div class="dot red"></div>
-          <div class="dot yellow"></div>
-          <div class="dot green"></div>
-          <div class="chat-title">
+<div class="chat-title">
             <img src="/raven-mark.svg" alt="" />
             محادثة مع ريفن
             <span class="online-dot"></span>
@@ -875,6 +909,7 @@
           <input id="photoInput" type="file" hidden accept="image/*" />
           <div class="composer-main">
             <button class="composer-tool plus-button" id="plusBtn" type="button" aria-label="إضافة مرفق">＋</button>
+            <button class="voice-call-btn" id="voiceCallBtn" type="button" aria-label="بدء المحادثة الصوتية" title="محادثة صوتية">🎧</button>
             <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ريفن..." autocomplete="off" aria-label="اكتب رسالتك" />
             <button class="voice-btn" id="voiceBtn" type="button" aria-label="محادثة صوتية">🎙</button>
             <button class="send-btn" id="sendBtn" aria-label="إرسال" hidden>↑</button>
