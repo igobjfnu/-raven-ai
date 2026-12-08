@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
-  "name": "chatnova-raven",
+  "name": "raven-ai",
   "main": "src/index.js",
   "compatibility_date": "2026-12-08",
   "assets": {
