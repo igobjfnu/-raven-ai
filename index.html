@@ -562,6 +562,8 @@
     .composer-tool.active { background:rgba(139,92,246,.2); border-color:var(--primary); color:#bda2ff; }
     .composer-main { display:flex; gap:.6rem; width:100%; }
     .attachment-preview { font-size:.8rem; color:var(--text-muted); padding:.3rem .5rem; overflow-wrap:anywhere; }
+    .message-image { display:block; width:min(100%,280px); max-height:320px; object-fit:contain; border-radius:14px; margin:0 0 .55rem; border:1px solid var(--border-color,rgba(255,255,255,.12)); }
+    .attachment-image-preview { display:block; width:min(100%,180px); max-height:180px; object-fit:cover; border-radius:12px; margin:.4rem 0; }
     .attachment-preview:not([hidden]) { display:block; }
     .attachment-preview button { margin-inline-start:.5rem; border:0; background:transparent; color:#f87171; font:inherit; cursor:pointer; }
     @media (max-width:720px) {
@@ -1252,13 +1254,27 @@
     ];
     messages = [messages[0], ...restoreChatHistory()];
 
-    function addMessage(text, isUser) {
+    function addMessage(text, isUser, imageData = '') {
       const msg = document.createElement('div');
       msg.className = 'message ' + (isUser ? 'user' : 'ai');
       if (isUser) {
         const visibleText = window.ravenDisplayText || text;
         window.ravenDisplayText = '';
-        msg.innerHTML = '<div class="avatar user">👤</div><div class="bubble">' + escapeHtml(visibleText) + '</div>';
+        msg.innerHTML = '<div class="avatar user">👤</div><div class="bubble"></div>';
+        const bubble = msg.querySelector('.bubble');
+        if (imageData) {
+          const image = document.createElement('img');
+          image.className = 'message-image';
+          image.src = imageData;
+          image.alt = 'الصورة المرسلة';
+          image.loading = 'lazy';
+          bubble.appendChild(image);
+        }
+        if (visibleText) {
+          const caption = document.createElement('div');
+          caption.textContent = visibleText;
+          bubble.appendChild(caption);
+        }
       } else {
         msg.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
         const codeBlocks = [...String(text).matchAll(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g)];
@@ -1326,7 +1342,7 @@
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     }
 
-    restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user'));
+    restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user', m.image || ''));
 
     function showTyping() {
       const el = document.createElement('div');
@@ -1360,9 +1376,10 @@
 
     async function sendMessage(text) {
       text = (text || userInput.value).trim();
-      if (!text) return;
-      addMessage(text, true);
-      messages.push({ role: 'user', content: text });
+      if (!text && !window.ravenPendingImage) return;
+      const sentImage = window.ravenPendingImage || '';
+      addMessage(text || 'حلّل هذه الصورة', true, sentImage);
+      messages.push({ role: 'user', content: text || 'حلّل هذه الصورة', ...(sentImage ? { image: sentImage } : {}) });
       saveChatHistory();
       if (typeof saveActiveConversation === 'function') saveActiveConversation();
       userInput.value = '';
@@ -1486,7 +1503,20 @@
           const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file);
         });
         attachmentPreview.hidden = false;
-        attachmentPreview.textContent = '🖼️ صورة جاهزة للتحليل: ' + file.name + ' · اكتب سؤالك واضغط إرسال';
+        attachmentPreview.textContent = '';
+        const previewImage = document.createElement('img');
+        previewImage.className = 'attachment-image-preview';
+        previewImage.src = window.ravenPendingImage;
+        previewImage.alt = 'معاينة الصورة قبل الإرسال';
+        attachmentPreview.appendChild(previewImage);
+        const previewLabel = document.createElement('span');
+        previewLabel.textContent = '🖼️ ' + file.name + ' · جاهزة للإرسال';
+        attachmentPreview.appendChild(previewLabel);
+        const removeImage = document.createElement('button');
+        removeImage.type = 'button';
+        removeImage.textContent = 'إزالة';
+        removeImage.addEventListener('click', clearAttachment);
+        attachmentPreview.appendChild(removeImage);
         input.value = ''; plusMenu.hidden = true; plusBtn.classList.remove('open');
         model = 'qwen/qwen3.8-27b'; localStorage.setItem('raven_model', model);
       } catch (error) { alert('تعذر تجهيز الصورة.'); }
