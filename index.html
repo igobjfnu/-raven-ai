@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>ChatNova | مساعدك الذكي</title>
   <meta name="description" content="ChatNova من Noorai، مساعد ذكي للمحادثة والكتابة والتعلّم والبرمجة." />
-  <link rel="icon" href="/raven-mark.svg" type="image/svg+xml" />
+  <link rel="icon" href="/chatnova-symbol.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root, [data-theme="dark"] {
@@ -709,6 +709,52 @@
     @media(max-width:720px){#header{padding:.35rem 0}.chat-header{padding:.65rem .7rem}.chat-body{padding:1rem .7rem}.chat-input-area{padding:.65rem}}
     @media(prefers-reduced-motion:reduce){.message.ai .bubble,.voice-call-btn.active{animation:none!important}}
 
+  
+    /* Native ChatNova app identity: intentionally distinct from the website */
+    body.raven-app-mode { background:#050505; --bg:#050505; --bg-card:#0c0c0c; --bg-soft:#151515; --primary:#f4f4f4; --primary-hover:#d8d8d8; --accent:#a7a7a7; --text:#f7f7f7; --text-muted:#a3a3a3; --border:rgba(255,255,255,.13); --input-bg:#101010; }
+    body.raven-app-mode::before { display:none; }
+    body.raven-app-mode .bg-glow { opacity:0; }
+    body.raven-app-mode header { position:sticky; top:0; padding:calc(.55rem + env(safe-area-inset-top)) 0 .55rem; background:rgba(5,5,5,.97); border-bottom:1px solid #252525; backdrop-filter:blur(16px); }
+    body.raven-app-mode header .container { width:100%; padding:0 14px; }
+    body.raven-app-mode nav { min-height:48px; }
+    body.raven-app-mode .logo { gap:.7rem; font-size:1.04rem; }
+    body.raven-app-mode .brand-mark { width:39px;height:39px;border-radius:13px;overflow:hidden;display:block;border:1px solid #333;box-shadow:0 0 0 3px #ffffff08; }
+    body.raven-app-mode .brand-mark img { width:100%;height:100%;object-fit:cover;display:block; }
+    body.raven-app-mode .brand-word small { color:#8d8d8d; letter-spacing:.15em; }
+    body.raven-app-mode .nav-links, body.raven-app-mode #loginBtn, body.raven-app-mode #installAppBtn, body.raven-app-mode #userBadge { display:none!important; }
+    body.raven-app-mode .nav-actions { gap:.35rem; }
+    body.raven-app-mode .menu-btn, body.raven-app-mode #openSidebarBtn { border-radius:14px;background:#151515;border:1px solid #303030; }
+    body.raven-app-mode .chat-card { background:#080808;border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 112px);min-height:360px; }
+    body.raven-app-mode .chat-header { background:#090909;border-bottom:1px solid #242424;padding:.7rem 1rem; }
+    body.raven-app-mode .chat-title { color:#f2f2f2; }
+    body.raven-app-mode .chat-title img { border-radius:50%;filter:grayscale(1); }
+    body.raven-app-mode .chat-clear { background:#171717!important;color:#ededed!important;border:1px solid #333!important;border-radius:11px!important;padding:.48rem .7rem!important; }
+    body.raven-app-mode .chat-body { background:#050505;padding:1.1rem .85rem; }
+    body.raven-app-mode .message.ai .bubble { background:#111;border:1px solid #292929;border-radius:18px 18px 5px 18px; }
+    body.raven-app-mode .message.user .bubble { background:#f0f0f0;color:#090909;border:0;border-radius:18px 18px 18px 5px; }
+    body.raven-app-mode .avatar.ai { border-radius:12px; }
+    body.raven-app-mode .suggestions { background:#080808;padding:.35rem .8rem .75rem; }
+    body.raven-app-mode .suggestion { color:#eee;background:#171717;border:1px solid #303030;border-radius:12px;padding:.5rem .75rem; }
+    body.raven-app-mode .chat-input-area { background:#080808;border-top:1px solid #242424;padding:.65rem .75rem calc(.75rem + env(safe-area-inset-bottom));gap:.65rem; }
+    body.raven-app-mode .composer-tools { gap:.45rem;overflow-x:auto;padding:.1rem 0 .3rem;scrollbar-width:none; }
+    body.raven-app-mode .composer-tool { flex:0 0 auto;background:#171717;border:1px solid #333;color:#eee;border-radius:12px;padding:.48rem .72rem;font-size:.78rem; }
+    body.raven-app-mode .composer-tool.active { background:#eee;color:#080808;border-color:#eee; }
+    body.raven-app-mode .composer-main { align-items:center;background:#151515;border:1px solid #353535;border-radius:18px;padding:.35rem;gap:.35rem; }
+    body.raven-app-mode .chat-input { background:transparent;border:0;box-shadow:none!important;border-radius:13px;padding:.7rem .55rem;min-width:0; }
+    body.raven-app-mode .plus-button, body.raven-app-mode .voice-btn, body.raven-app-mode .voice-call-btn { width:40px;height:40px;min-width:40px;border-radius:13px;background:#242424;color:#fff;border:1px solid #3b3b3b; }
+    body.raven-app-mode .send-btn { width:42px;height:42px;border-radius:14px;background:#f2f2f2;color:#050505;font-size:1.25rem; }
+    body.raven-app-mode .attachment-preview { color:#ddd;background:#151515;border-radius:10px; }
+    body.raven-app-mode .raven-sidebar { background:#0b0b0b;border-left:1px solid #333; }
+    body.raven-app-mode .sidebar-new-chat { background:#eee;color:#050505;border-radius:13px; }
+    body.raven-app-mode .sidebar-bottom button, body.raven-app-mode .conversation-item { border-radius:12px; }
+    body.raven-app-mode .splash-screen { background:#000; }
+    body.raven-app-mode .splash-mark { filter:grayscale(1); }
+    @media(max-width:720px) {
+      body.raven-app-mode .chat-card { height:calc(100dvh - 112px); }
+      body.raven-app-mode .chat-body { padding:.9rem .65rem; }
+      body.raven-app-mode .chat-input-area { padding-bottom:calc(.55rem + env(safe-area-inset-bottom)); }
+    }
+
   </style>
 </head>
 <body>
@@ -798,7 +844,7 @@
     <div class="container">
       <nav>
         <a href="#demo" class="logo">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 100 100" role="img" aria-label="ChatNova"><defs><linearGradient id="novaG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7d8ff"/><stop offset=".52" stop-color="#9b62ff"/><stop offset="1" stop-color="#35d8f4"/></linearGradient></defs><path d="M23 27Q23 18 33 18H69Q79 18 79 28V57Q79 67 69 67H48L31 82V67H32Q23 67 23 57Z" fill="none" stroke="url(#novaG)" stroke-width="6" stroke-linejoin="round"/><circle cx="40" cy="43" r="4.5" fill="#d9c8ff"/><circle cx="51" cy="43" r="4.5" fill="#a88aff"/><circle cx="62" cy="43" r="4.5" fill="#54dff4"/><path d="M10 60C13 20 62 3 88 25M12 72C26 96 68 96 91 65" fill="none" stroke="url(#novaG)" stroke-width="3.5" stroke-linecap="round"/><path d="M77 10L80 18L88 21L80 24L77 32L74 24L66 21L74 18Z" fill="#d9c8ff"/></svg></span>
+          <span class="brand-mark" aria-hidden="true"><img src="/chatnova-symbol.svg" alt="" /></span>
           <span class="brand-word">ChatNova <small>BY NOORAI</small></span>
         </a>
         <ul class="nav-links">
@@ -843,7 +889,7 @@
         <div class="chat-header">
           <button class="chat-menu-btn" id="openSidebarBtn" type="button" aria-label="القائمة">☰</button>
 <div class="chat-title">
-            <img src="/raven-mark.svg" alt="" />
+            <img src="/chatnova-symbol.svg" alt="" />
             محادثة مع ChatNova
             
           </div>
@@ -853,7 +899,7 @@
         </div>
         <div class="chat-body" id="chatBody">
           <div class="message ai">
-            <div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div>
+            <div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div>
             <div class="bubble">
               هلا بيك! 👋 أنا <strong>ChatNova</strong>، مساعدك الذكي من شركة <strong>Noorai</strong>.<br />
               أگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل والأفكار. احچي وياي بطريقتك، ونبدأ سوه. ✨
@@ -1190,7 +1236,7 @@
         window.ravenDisplayText = '';
         msg.innerHTML = '<div class="avatar user">👤</div><div class="bubble">' + escapeHtml(visibleText) + '</div>';
       } else {
-        msg.innerHTML = '<div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
+        msg.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
         const codeBlocks = [...String(text).matchAll(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g)];
         if (codeBlocks.length) {
           const downloads = document.createElement('div');
@@ -1262,7 +1308,7 @@
       const el = document.createElement('div');
       el.className = 'message ai';
       el.id = 'typingIndicator';
-      el.innerHTML = '<div class="avatar ai"><img src="/raven-mark.svg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+      el.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
       if (localStorage.getItem('raven_typing_animation') === 'off') el.querySelectorAll('.typing span').forEach(dot => dot.style.animation = 'none');
       chatBody.appendChild(el);
       chatBody.scrollTop = chatBody.scrollHeight;
@@ -1521,7 +1567,7 @@
     function startNewConversation() {
       saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
       messages = [messages[0]]; localStorage.removeItem(CHAT_STORAGE_KEY);
-      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/raven-mark.svg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/chatnova-symbol.svg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
       hideSuggestions(); renderConversationList(); closeSidebar();
     }
     function openSidebar() { document.getElementById('ravenSidebar').classList.add('open'); document.getElementById('sidebarBackdrop').classList.add('show'); renderConversationList(); }
