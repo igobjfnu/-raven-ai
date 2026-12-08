@@ -775,6 +775,7 @@
       <select id="modelSelect" style="width:100%;padding:0.7rem;border-radius:10px;border:1px solid rgba(128,128,128,0.2);background:var(--input-bg);color:var(--text);font-family:inherit">
         <option value="openai/gpt-oss-120b">GPT-OSS 120B (موصى به)</option>
         <option value="openai/gpt-oss-20b">GPT-OSS 20B (أسرع)</option>
+        <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (تحليل الصور)</option>
       </select>
     </div>
     <div class="form-group">
@@ -874,6 +875,7 @@
             <button class="composer-tool" id="photoBtn" type="button">🖼️ الصور</button>
             <button class="composer-tool" id="attachBtn" type="button">📎 ملف</button>
             <button class="composer-tool" id="deepThinkBtn" type="button" aria-pressed="false">🧠 تفكير عميق</button>
+            <button class="composer-tool" id="webSearchBtn" type="button" aria-pressed="false">🌐 بحث الإنترنت</button>
           </div>
           <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log" />
           <input id="cameraInput" type="file" hidden accept="image/*" capture="environment" />
@@ -953,7 +955,7 @@
     // ========== Config ==========
     const CHAT_ENDPOINT = '/.netlify/functions/chat';
     let savedModel = localStorage.getItem('raven_model');
-    let model = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'].includes(savedModel)
+    let model = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].includes(savedModel)
       ? savedModel
       : 'openai/gpt-oss-120b';
     let soundOn = localStorage.getItem('raven_sound') !== 'off';
@@ -1274,7 +1276,7 @@
       const res = await fetch(CHAT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages })
+        body: JSON.stringify({ model, messages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
@@ -1297,8 +1299,6 @@
       if (typeof updateComposerActions === 'function') updateComposerActions();
       sendBtn.disabled = true;
       playSound('send');
-      showTyping();
-
       try {
         const reply = await callGroq(text);
         removeTyping();
@@ -1324,6 +1324,9 @@
     const attachBtn = document.getElementById('attachBtn');
     const attachmentPreview = document.getElementById('attachmentPreview');
     const deepThinkBtn = document.getElementById('deepThinkBtn');
+    const webSearchBtn = document.getElementById('webSearchBtn');
+    window.ravenWebSearchEnabled = false;
+    window.ravenPendingImage = '';
     let attachedText = '';
     let attachedName = '';
     let deepThinkEnabled = false;
@@ -1371,11 +1374,19 @@
     function clearAttachment() {
       attachedText = '';
       attachedName = '';
+      window.ravenPendingImage = '';
       attachmentInput.value = '';
       attachmentPreview.textContent = '';
       attachmentPreview.hidden = true;
     }
 
+    webSearchBtn.addEventListener('click', () => {
+      window.ravenWebSearchEnabled = !window.ravenWebSearchEnabled;
+      webSearchBtn.classList.toggle('active', window.ravenWebSearchEnabled);
+      webSearchBtn.setAttribute('aria-pressed', String(window.ravenWebSearchEnabled));
+      plusMenu.hidden = true;
+      plusBtn.classList.remove('open');
+    });
     deepThinkBtn.addEventListener('click', () => {
       deepThinkEnabled = !deepThinkEnabled;
       deepThinkBtn.classList.toggle('active', deepThinkEnabled);
@@ -1396,11 +1407,19 @@
     const photoInput = document.getElementById('photoInput');
     document.getElementById('cameraBtn').addEventListener('click', () => cameraInput.click());
     document.getElementById('photoBtn').addEventListener('click', () => photoInput.click());
-    [cameraInput, photoInput].forEach(input => input.addEventListener('change', () => {
+    [cameraInput, photoInput].forEach(input => input.addEventListener('change', async () => {
       const file = input.files && input.files[0]; if (!file) return;
-      attachmentPreview.hidden = false;
-      attachmentPreview.textContent = 'تم اختيار الصورة: ' + file.name + ' · تحليل الصور يحتاج ربط نموذج رؤية أولاً.';
-      input.value = ''; plusMenu.hidden = true; plusBtn.classList.remove('open');
+      if (!file.type.startsWith('image/')) { alert('اختَر صورة صالحة.'); input.value = ''; return; }
+      if (file.size > 3 * 1024 * 1024) { alert('حجم الصورة لازم يكون أقل من 3 ميغابايت.'); input.value = ''; return; }
+      try {
+        window.ravenPendingImage = await new Promise((resolve, reject) => {
+          const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file);
+        });
+        attachmentPreview.hidden = false;
+        attachmentPreview.textContent = '🖼️ صورة جاهزة للتحليل: ' + file.name + ' · اكتب سؤالك واضغط إرسال';
+        input.value = ''; plusMenu.hidden = true; plusBtn.classList.remove('open');
+        model = 'qwen/qwen3.8-27b'; localStorage.setItem('raven_model', model);
+      } catch (error) { alert('تعذر تجهيز الصورة.'); }
     }));
     const voiceBtn = document.getElementById('voiceBtn');
     function updateComposerActions() { const hasText = !!userInput.value.trim(); sendBtn.hidden = !hasText; voiceBtn.hidden = hasText; }
@@ -1558,10 +1577,15 @@
       if (!prompt.trim()) return;
       window.ravenDisplayText = (text || userInput.value || '').trim() + (attachedName ? '\n📎 ملف مرفق: ' + attachedName : '');
       clearAttachment();
+      window.ravenDeepThinkRequest = deepThinkEnabled;
       deepThinkEnabled = false;
       deepThinkBtn.classList.remove('active');
       deepThinkBtn.setAttribute('aria-pressed', 'false');
-      return originalSendMessage(prompt);
+      const hadImage = Boolean(window.ravenPendingImage);
+      const result = await originalSendMessage(prompt);
+      if (hadImage) { window.ravenPendingImage = ''; attachmentPreview.hidden = true; attachmentPreview.textContent = ''; }
+      window.ravenDeepThinkRequest = false;
+      return result;
     };
 
     sendBtn.addEventListener('click', () => sendMessage());
