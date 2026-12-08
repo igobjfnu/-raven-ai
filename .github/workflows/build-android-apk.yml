@@ -27,10 +27,14 @@ jobs:
       - name: Install Capacitor
         run: npm install
 
-      - name: Create Android project
+      - name: Prepare local app files
         run: |
           mkdir -p www
-          npx cap add android
+          cp index.html logo.jpg manifest.webmanifest raven-mark.svg www/
+          cp sw.js www/
+
+      - name: Create Android project
+        run: npx cap add android
 
       - name: Sync Android project
         run: npx cap sync android
