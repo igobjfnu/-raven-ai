@@ -105,6 +105,9 @@ export default async (request) => {
 
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
+      if (upstream.status === 401) {
+        return json({ error: "رفض مزود Groq مفتاح API (401). المفتاح GROQ_API_KEY في إعدادات Netlify غير صالح أو تم إلغاؤه. حدّث المفتاح في Netlify ثم أعد النشر." }, 401);
+      }
       const message = result?.error?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي.";
       return json({ error: message }, upstream.status);
     }
