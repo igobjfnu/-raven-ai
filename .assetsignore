@@ -1,0 +1,12 @@
+.git/
+.github/
+node_modules/
+android/
+netlify/
+src/
+package.json
+package-lock.json
+netlify.toml
+wrangler.jsonc
+.assetsignore
+capacitor.config.json
