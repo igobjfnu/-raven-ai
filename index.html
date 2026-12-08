@@ -1745,12 +1745,14 @@
       }
       if (!prompt.trim()) return;
       window.ravenDisplayText = (text || userInput.value || '').trim() + (attachedName ? '\n📎 ملف مرفق: ' + attachedName : '');
+      const imageForMessage = window.ravenPendingImage || '';
+      const hadImage = Boolean(imageForMessage);
       clearAttachment();
+      window.ravenPendingImage = imageForMessage;
       window.ravenDeepThinkRequest = deepThinkEnabled;
       deepThinkEnabled = false;
       deepThinkBtn.classList.remove('active');
       deepThinkBtn.setAttribute('aria-pressed', 'false');
-      const hadImage = Boolean(window.ravenPendingImage);
       const result = await originalSendMessage(prompt);
       if (hadImage) { window.ravenPendingImage = ''; attachmentPreview.hidden = true; attachmentPreview.textContent = ''; }
       window.ravenDeepThinkRequest = false;
