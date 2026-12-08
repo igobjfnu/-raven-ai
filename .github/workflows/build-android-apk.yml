@@ -30,7 +30,7 @@ jobs:
       - name: Prepare local app files
         run: |
           mkdir -p www
-          cp index.html logo.jpg manifest.webmanifest raven-mark.svg www/
+          cp index.html logo.jpg manifest.webmanifest raven-mark.svg chatnova-symbol.svg www/
           cp sw.js www/
 
       - name: Create Android project
