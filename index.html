@@ -755,6 +755,24 @@
       body.raven-app-mode .chat-input-area { padding-bottom:calc(.55rem + env(safe-area-inset-bottom)); }
     }
 
+  
+    body.raven-app-mode .voice-btn,
+    body.raven-app-mode .voice-call-btn {
+      display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+      min-width:44px;border-radius:15px;background:#222;color:#fff;
+      border:1px solid #444;box-shadow:inset 0 1px 0 #ffffff12;
+      transition:transform .18s ease,background .18s ease,border-color .18s ease;
+    }
+    body.raven-app-mode .voice-btn svg,
+    body.raven-app-mode .voice-call-btn svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    body.raven-app-mode .voice-btn.listening,
+    body.raven-app-mode .voice-call-btn.active { background:#f1f1f1;color:#050505;border-color:#fff;animation:micPulse 1.2s infinite; }
+    body.raven-app-mode .voice-btn:disabled { opacity:.55; }
+    body.raven-app-mode .chat-body { scroll-behavior:smooth; }
+    body.raven-app-mode .message { max-width:94%; }
+    body.raven-app-mode .bubble { overflow-wrap:anywhere; }
+    @keyframes micPulse { 50% { box-shadow:0 0 0 6px #ffffff18; } }
+
   </style>
 </head>
 <body>
@@ -928,9 +946,9 @@
           <input id="photoInput" type="file" hidden accept="image/*" />
           <div class="composer-main">
             <button class="composer-tool plus-button" id="plusBtn" type="button" aria-label="إضافة مرفق">＋</button>
-            <button class="voice-call-btn" id="voiceCallBtn" type="button" aria-label="بدء المحادثة الصوتية" title="محادثة صوتية">🎧</button>
+            <button class="voice-call-btn" id="voiceCallBtn" type="button" aria-label="بدء المحادثة الصوتية" title="محادثة صوتية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19c-.8 1.4-2 2-4 2"/></svg></button>
             <input type="text" class="chat-input" id="userInput" placeholder="اكتب رسالتك إلى ChatNova..." autocomplete="off" aria-label="اكتب رسالتك" />
-            <button class="voice-btn" id="voiceBtn" type="button" aria-label="محادثة صوتية">🎙</button>
+            <button class="voice-btn" id="voiceBtn" type="button" aria-label="تسجيل رسالة صوتية" title="تحدث لإملاء رسالتك"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
             <button class="send-btn" id="sendBtn" aria-label="إرسال" hidden>↑</button>
           </div>
           <div class="attachment-preview" id="attachmentPreview" hidden></div>
@@ -997,6 +1015,12 @@
 
   <button class="back-top" id="backTop">↑</button>
 
+  <script type="module">
+    // Native Android speech recognition for Capacitor WebView.
+    window.ravenSpeechPluginPromise = import('https://esm.sh/@capacitor-community/speech-recognition@7.0.1')
+      .then(module => module.SpeechRecognition)
+      .catch(error => { console.warn('Native speech plugin unavailable:', error); return null; });
+  </script>
   <script>
     // ========== Config ==========
     const CHAT_ENDPOINT = 'https://raven-ai-acyq.netlify.app/.netlify/functions/chat';
@@ -1473,69 +1497,138 @@
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     let voiceCallActive = false;
     let voiceCallRecognition = null;
+    let nativeSpeechBusy = false;
+    const voiceMicIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>';
+    const voiceCallIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19c-.8 1.4-2 2-4 2"/></svg>';
+    const voiceStopIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    async function getNativeSpeech() {
+      if (!window.Capacitor?.isNativePlatform?.()) return null;
+      const plugin = await Promise.race([
+        window.ravenSpeechPluginPromise || Promise.resolve(null),
+        new Promise(resolve => setTimeout(() => resolve(null), 4500))
+      ]);
+      return plugin || null;
+    }
+    async function requestSpeechPermission(plugin) {
+      const status = await plugin.requestPermissions();
+      if (status?.speechRecognition !== 'granted') throw new Error('لازم تسمح باستخدام المايكروفون حتى يشتغل الصوت.');
+      const availability = await plugin.available();
+      if (!availability?.available) throw new Error('خدمة التعرف على الكلام غير متاحة بالجهاز. حدّث خدمة Google للتعرف على الصوت.');
+    }
     function getSelectedVoice() {
       const selected = localStorage.getItem('raven_voice') || '';
       return (window.speechSynthesis?.getVoices() || []).find(v => v.name === selected) || null;
     }
     function speakRaven(text) {
-      if (!('speechSynthesis' in window) || !text) return;
+      if (!('speechSynthesis' in window) || !text) {
+        if (voiceCallActive) startVoiceListening();
+        return;
+      }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
-      utterance.lang = /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en-US';
+      utterance.lang = /[\\u0600-\\u06FF]/.test(text) ? 'ar' : 'en-US';
       const voice = getSelectedVoice();
       if (voice) utterance.voice = voice;
       utterance.onend = () => { if (voiceCallActive) startVoiceListening(); };
       utterance.onerror = () => { if (voiceCallActive) startVoiceListening(); };
       window.speechSynthesis.speak(utterance);
     }
-    function startVoiceListening() {
-      if (!voiceCallActive || !SpeechRecognitionAPI || voiceCallRecognition) return;
-      const recognition = new SpeechRecognitionAPI();
-      voiceCallRecognition = recognition;
-      recognition.lang = 'ar-IQ';
-      recognition.interimResults = false;
-      recognition.continuous = false;
-      recognition.onresult = async event => {
-        const spoken = event.results?.[0]?.[0]?.transcript || '';
-        if (!spoken.trim()) return;
-        window.ravenLastReply = '';
-        await sendMessage(spoken);
-      };
-      recognition.onend = () => {
-        voiceCallRecognition = null;
-        if (voiceCallActive && !window.speechSynthesis?.speaking) setTimeout(startVoiceListening, 650);
-      };
-      recognition.onerror = () => { voiceCallRecognition = null; if (voiceCallActive) setTimeout(startVoiceListening, 1200); };
-      try { recognition.start(); } catch (e) { voiceCallRecognition = null; }
+    async function startVoiceListening() {
+      if (!voiceCallActive || nativeSpeechBusy) return;
+      nativeSpeechBusy = true;
+      try {
+        const plugin = await getNativeSpeech();
+        let spoken = '';
+        if (plugin) {
+          await requestSpeechPermission(plugin);
+          const result = await plugin.start({ language: 'ar-IQ', maxResults: 1, partialResults: false, popup: false });
+          spoken = result?.matches?.[0] || '';
+        } else if (SpeechRecognitionAPI) {
+          spoken = await new Promise((resolve, reject) => {
+            const recognition = new SpeechRecognitionAPI();
+            voiceCallRecognition = recognition;
+            recognition.lang = 'ar-IQ';
+            recognition.interimResults = false;
+            recognition.continuous = false;
+            recognition.onresult = event => resolve(event.results?.[0]?.[0]?.transcript || '');
+            recognition.onerror = event => reject(new Error(event.error || 'تعذر سماع الصوت'));
+            recognition.onend = () => { voiceCallRecognition = null; };
+            recognition.start();
+          });
+        } else {
+          throw new Error('خدمة التعرف الصوتي غير متاحة بهذا الإصدار.');
+        }
+        nativeSpeechBusy = false;
+        if (!voiceCallActive) return;
+        if (spoken.trim()) {
+          window.ravenLastReply = '';
+          await sendMessage(spoken.trim());
+        } else if (voiceCallActive) {
+          window.setTimeout(startVoiceListening, 500);
+        }
+      } catch (error) {
+        nativeSpeechBusy = false;
+        if (voiceCallActive) {
+          stopVoiceCall();
+          alert(error.message || 'تعذر تشغيل المحادثة الصوتية. تحقق من إذن المايكروفون.');
+        }
+      }
     }
     function stopVoiceCall() {
       voiceCallActive = false;
+      nativeSpeechBusy = false;
       if (voiceCallRecognition) { try { voiceCallRecognition.stop(); } catch(e) {} voiceCallRecognition = null; }
+      getNativeSpeech().then(plugin => plugin?.stop?.()).catch(() => {});
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       voiceCallBtn.classList.remove('active');
-      voiceCallBtn.textContent = '🎧';
+      voiceCallBtn.innerHTML = voiceCallIcon;
       voiceCallBtn.title = 'بدء المحادثة الصوتية';
     }
     const voiceCallBtn = document.getElementById('voiceCallBtn');
-    voiceCallBtn.addEventListener('click', () => {
-      if (!SpeechRecognitionAPI) { alert('المتصفح لا يدعم المحادثة الصوتية. استخدم Chrome واسمح بالمايكروفون.'); return; }
+    voiceCallBtn.addEventListener('click', async () => {
       if (voiceCallActive) { stopVoiceCall(); return; }
       voiceCallActive = true;
       voiceCallBtn.classList.add('active');
-      voiceCallBtn.textContent = '■';
+      voiceCallBtn.innerHTML = voiceStopIcon;
       voiceCallBtn.title = 'إنهاء المحادثة الصوتية';
-      startVoiceListening();
+      await startVoiceListening();
     });
-    voiceBtn.addEventListener('click', () => {
-      if (!SpeechRecognitionAPI) { alert('المتصفح لا يدعم التعرف الصوتي. جرّب Chrome محدّث واسمح بالمايكروفون.'); return; }
-      const recognition = new SpeechRecognitionAPI();
-      recognition.lang = 'ar-IQ'; recognition.interimResults = false;
-      recognition.onstart = () => { voiceBtn.classList.add('listening'); voiceBtn.textContent = '■'; };
-      recognition.onresult = async event => { userInput.value = event.results[0][0].transcript; updateComposerActions(); window.ravenLastReply = ''; await sendMessage(); };
-      recognition.onend = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
-      recognition.onerror = () => { voiceBtn.classList.remove('listening'); voiceBtn.textContent = '🎙'; };
-      try { recognition.start(); } catch(e) { alert('تعذر تشغيل المايكروفون. تحقق من الإذن.'); }
-    });
+    async function dictateMessage() {
+      voiceBtn.disabled = true;
+      voiceBtn.classList.add('listening');
+      try {
+        const plugin = await getNativeSpeech();
+        let spoken = '';
+        if (plugin) {
+          await requestSpeechPermission(plugin);
+          const result = await plugin.start({ language: 'ar-IQ', maxResults: 1, partialResults: false, popup: false });
+          spoken = result?.matches?.[0] || '';
+        } else if (SpeechRecognitionAPI) {
+          spoken = await new Promise((resolve, reject) => {
+            const recognition = new SpeechRecognitionAPI();
+            recognition.lang = 'ar-IQ';
+            recognition.interimResults = false;
+            recognition.onresult = event => resolve(event.results?.[0]?.[0]?.transcript || '');
+            recognition.onerror = event => reject(new Error(event.error || 'تعذر سماع الصوت'));
+            recognition.start();
+          });
+        } else {
+          throw new Error('التعرف الصوتي غير مدعوم بهذا الجهاز.');
+        }
+        if (spoken.trim()) {
+          userInput.value = spoken.trim();
+          updateComposerActions();
+          userInput.focus();
+        }
+      } catch(error) {
+        alert(error.message || 'تعذر تشغيل المايكروفون. تحقق من الإذن.');
+      } finally {
+        voiceBtn.disabled = false;
+        voiceBtn.classList.remove('listening');
+        voiceBtn.innerHTML = voiceMicIcon;
+      }
+    }
+    voiceBtn.addEventListener('click', dictateMessage);
     // Local conversation archive: saved on this device.
     const ARCHIVE_KEY = 'raven_conversations_v1';
     let activeConversationId = localStorage.getItem('raven_active_conversation') || ('chat-' + Date.now());
