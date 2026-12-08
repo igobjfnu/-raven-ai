@@ -43,7 +43,11 @@ async function handleChat(request, env) {
   try {
     const body = await request.json();
     let model = ALLOWED_MODELS.has(body.model) ? body.model : DEFAULT_MODEL;
-    const wantsSearch = body.webSearch === true;
+    const lastUserText = Array.isArray(body.messages)
+      ? [...body.messages].reverse().find((m) => m?.role === "user" && typeof m.content === "string")?.content || ""
+      : "";
+    const freshInfoPattern = /(باجر|غدا|غداً|اليوم|حاليا|حالياً|الآن|هسه|طقس|الجو|درجة الحرارة|حرارة|عطلة|عطله|دوام|إغلاق|اغلاق|آخر الأخبار|اخر الاخبار|آخر تحديث|احدث|سعر اليوم|أسعار اليوم|مباشر|current|latest|today|tomorrow|right now|weather|temperature|forecast|breaking news|live price)/i;
+    const wantsSearch = body.webSearch === true || freshInfoPattern.test(lastUserText);
     const imageData = typeof body.imageData === "string" ? body.imageData : "";
 
     if (imageData) {
@@ -89,10 +93,21 @@ async function handleChat(request, env) {
       };
     }
 
+    const requestMessages = wantsSearch
+      ? [
+          ...messages.slice(0, 1),
+          {
+            role: "system",
+            content: "هذا السؤال يعتمد على معلومات حديثة أو آنية. استخدم أداة browser_search فعلياً قبل الإجابة، ولا تعتمد على معلوماتك القديمة أو تخمّن. إذا لم تجد مصدراً موثوقاً أو لم تنجح عملية البحث، صرّح بذلك بوضوح ولا تختلق نتائج. اذكر تاريخ المعلومة ومصادرها عندما تكون متاحة."
+          },
+          ...messages.slice(1)
+        ]
+      : messages;
+
     const payload = {
       model,
-      messages,
-      temperature: 0.6,
+      messages: requestMessages,
+      temperature: wantsSearch ? 0.3 : 0.6,
       max_completion_tokens: 2048
     };
 
