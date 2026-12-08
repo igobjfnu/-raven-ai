@@ -10,15 +10,26 @@ const SEARCH_MODELS = new Set([
   "openai/gpt-oss-20b"
 ]);
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Vary": "Origin"
+};
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: {
+    ...corsHeaders,
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
   }
 });
 
 export default async (request) => {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const apiKey = process.env.GROQ_API_KEY?.trim();
