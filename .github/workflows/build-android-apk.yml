@@ -41,7 +41,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew --no-daemon --max-workers=2 -I ../.github/gradle-init.gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
