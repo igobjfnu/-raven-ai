@@ -1,109 +1,115 @@
-
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 
 const ALLOWED_MODELS = new Set([
   "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b"
+]);
+const SEARCH_MODELS = new Set([
+  "openai/gpt-oss-120b",
   "openai/gpt-oss-20b"
 ]);
 
-export default async (request) => {
-  const headers = {
-    "Content-Type": "application/json",
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
-  };
-
-  if (request.method !== "POST") {
-    return new Response(JSON.stringify({
-      error: "Method not allowed"
-    }), { status: 405, headers });
   }
+});
+
+export default async (request) => {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const apiKey = process.env.GROQ_API_KEY?.trim();
-
-  if (!apiKey) {
-    return new Response(JSON.stringify({
-      error: "لم يتم إعداد GROQ_API_KEY في إعدادات Netlify بعد."
-    }), { status: 503, headers });
-  }
+  if (!apiKey) return json({ error: "لم يتم إعداد GROQ_API_KEY في إعدادات Netlify." }, 503);
 
   try {
     const body = await request.json();
+    let model = ALLOWED_MODELS.has(body.model) ? body.model : DEFAULT_MODEL;
+    const wantsSearch = body.webSearch === true;
+    const imageData = typeof body.imageData === "string" ? body.imageData : "";
 
-    const model = ALLOWED_MODELS.has(body.model)
-      ? body.model
-      : DEFAULT_MODEL;
+    if (imageData) {
+      if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > 4_500_000) {
+        return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
+      }
+      model = "qwen/qwen3.8-27b";
+    } else if (wantsSearch && !SEARCH_MODELS.has(model)) {
+      model = DEFAULT_MODEL;
+    }
 
-    if (
-      !Array.isArray(body.messages) ||
-      body.messages.length < 1 ||
-      body.messages.length > 22
-    ) {
-      return new Response(JSON.stringify({
-        error: "صيغة المحادثة غير صالحة."
-      }), { status: 400, headers });
+    if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 22) {
+      return json({ error: "صيغة المحادثة غير صالحة." }, 400);
     }
 
     const messages = body.messages.map((m) => {
-      if (
-        !m ||
-        !["system", "user", "assistant"].includes(m.role) ||
-        typeof m.content !== "string" ||
-        m.content.length > 12000
-      ) {
-        throw new Error("رسالة غير صالحة أو طويلة جداً.");
+      if (!m || !["system", "user", "assistant"].includes(m.role)) {
+        throw new Error("رسالة غير صالحة.");
       }
-
-      return {
-        role: m.role,
-        content: m.content
-      };
+      if (typeof m.content !== "string" || m.content.length > 12000) {
+        throw new Error("الرسالة غير صالحة أو طويلة جداً.");
+      }
+      return { role: m.role, content: m.content };
     });
 
-    const upstream = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model,
-          messages,
-          temperature: 0.7,
-          max_tokens: 1024
-        })
+    if (imageData) {
+      let lastUser = -1;
+      for (let i = messages.length - 1; i >= 0; i--) {
+        if (messages[i].role === "user") { lastUser = i; break; }
       }
-    );
+      if (lastUser < 0) return json({ error: "أرسل سؤالاً مع الصورة حتى أتمكن من تحليلها." }, 400);
+      messages[lastUser] = {
+        role: "user",
+        content: [
+          { type: "text", text: messages[lastUser].content },
+          { type: "image_url", image_url: { url: imageData } }
+        ]
+      };
+    }
+
+    const payload = {
+      model,
+      messages,
+      temperature: 0.6,
+      max_completion_tokens: 2048
+    };
+
+    if (model === "openai/gpt-oss-120b" || model === "openai/gpt-oss-20b") {
+      payload.reasoning_effort = body.deepThink === true ? "high" : "medium";
+    }
+    if (wantsSearch && SEARCH_MODELS.has(model)) {
+      payload.tools = [{ type: "browser_search" }];
+      payload.tool_choice = "required";
+    }
+
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(payload)
+    });
 
     const result = await upstream.json().catch(() => ({}));
-
     if (!upstream.ok) {
-      const message =
-        result?.error?.message ||
-        "تعذر الوصول إلى مزود الذكاء الاصطناعي.";
-
-      return new Response(JSON.stringify({
-        error: message
-      }), { status: upstream.status, headers });
+      const message = result?.error?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي.";
+      return json({ error: message }, upstream.status);
     }
 
     const reply = result?.choices?.[0]?.message?.content;
-
-    if (typeof reply !== "string") {
-      return new Response(JSON.stringify({
-        error: "لم يصل رد صالح من مزود الذكاء الاصطناعي."
-      }), { status: 502, headers });
+    if (typeof reply !== "string" || !reply.trim()) {
+      return json({ error: "لم يصل رد نصي صالح من مزود الذكاء الاصطناعي." }, 502);
     }
 
-    return new Response(JSON.stringify({ reply }), {
-      status: 200,
-      headers
+    return json({
+      reply,
+      model: result.model || model,
+      searched: wantsSearch && SEARCH_MODELS.has(model),
+      usedVision: Boolean(imageData)
     });
-
   } catch (error) {
-    return new Response(JSON.stringify({
-      error: error.message || "حدث خطأ داخلي."
-    }), { status: 400, headers });
+    return json({ error: error.message || "حدث خطأ داخلي." }, 400);
   }
 };
