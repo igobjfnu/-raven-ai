@@ -1,0 +1,15 @@
+{
+  "appId": "com.noorai.chatnova",
+  "appName": "ChatNova",
+  "webDir": "www",
+  "server": {
+    "url": "https://raven-ai-acyq.netlify.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "raven-ai-acyq.netlify.app"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
