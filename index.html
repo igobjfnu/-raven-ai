@@ -1447,7 +1447,7 @@
           const reset = () => { speakButton.textContent = 'استمع'; };
           window.speechSynthesis.onvoiceschanged = () => {};
           const utteranceCheck = window.setInterval(() => {
-            if (!window.speechSynthesis.speaking) { window.clearInterval(utteranceCheck); reset(); }
+            if (!window.ravenTtsActive && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) { window.clearInterval(utteranceCheck); reset(); }
           }, 500);
           window.setTimeout(() => { window.clearInterval(utteranceCheck); reset(); }, 60000);
         });
@@ -1708,8 +1708,10 @@
         utterance.lang = voice?.lang || (isArabic ? 'ar' : 'en-US');
         if (voice) utterance.voice = voice;
         utterance.rate = 1;
-        utterance.onend = () => { if (voiceCallActive) window.setTimeout(startVoiceListening, 250); };
-        utterance.onerror = () => { if (voiceCallActive) window.setTimeout(startVoiceListening, 500); };
+        window.ravenTtsActive = true;
+        utterance.onstart = () => { window.ravenTtsActive = true; };
+        utterance.onend = () => { window.ravenTtsActive = false; if (voiceCallActive) window.setTimeout(startVoiceListening, 250); };
+        utterance.onerror = () => { window.ravenTtsActive = false; if (voiceCallActive) window.setTimeout(startVoiceListening, 500); };
         synth.resume();
         synth.speak(utterance);
         return true;
@@ -1779,41 +1781,120 @@
       voiceCallBtn.title = 'إنهاء المحادثة الصوتية';
       await startVoiceListening();
     });
+    let voiceRecorder = null;
+    let voiceStream = null;
+    let voiceChunks = [];
+    let voiceRecording = false;
+    let voiceRecordingTimer = null;
+
+    async function transcribeVoiceBlob(blob) {
+      if (!blob || blob.size < 1000) throw new Error('التسجيل قصير جداً أو فارغ. جرّب مرة ثانية.');
+      if (blob.size > 18 * 1024 * 1024) throw new Error('حجم التسجيل كبير. سجّل مقطعاً أقصر.');
+      const form = new FormData();
+      const extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : blob.type.includes('wav') ? 'wav' : 'webm';
+      form.append('file', blob, 'chatnova-recording.' + extension);
+      const response = await fetch(CHAT_API_ORIGIN + '/api/transcribe', { method:'POST', body:form });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'تعذر تحويل التسجيل إلى نص.');
+      if (!data.text) throw new Error('ما وصل نص من التسجيل.');
+      userInput.value = [userInput.value.trim(), data.text.trim()].filter(Boolean).join(' ');
+      updateComposerActions();
+      userInput.focus();
+    }
+
     async function dictateMessage() {
-      voiceBtn.disabled = true;
-      voiceBtn.classList.add('listening');
+      if (voiceRecording && voiceRecorder) {
+        voiceBtn.title = 'جارٍ تجهيز التسجيل';
+        voiceBtn.disabled = true;
+        try { voiceRecorder.stop(); } catch (error) { console.warn(error); }
+        return;
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        voiceBtn.disabled = true;
+        voiceBtn.classList.add('listening');
+        try {
+          const plugin = await getNativeSpeech();
+          let spoken = '';
+          if (plugin) {
+            await requestSpeechPermission(plugin);
+            const result = await plugin.start({ language:'ar-IQ', maxResults:1, partialResults:false, popup:false });
+            spoken = result?.matches?.[0] || '';
+          } else if (SpeechRecognitionAPI) {
+            spoken = await new Promise((resolve, reject) => {
+              const recognition = new SpeechRecognitionAPI();
+              recognition.lang = 'ar-IQ';
+              recognition.interimResults = false;
+              recognition.onresult = event => resolve(event.results?.[0]?.[0]?.transcript || '');
+              recognition.onerror = event => reject(new Error(event.error || 'تعذر سماع الصوت'));
+              recognition.onend = () => resolve('');
+              recognition.start();
+            });
+          } else throw new Error('التسجيل الصوتي غير مدعوم بهذا الجهاز.');
+          if (spoken.trim()) {
+            userInput.value = [userInput.value.trim(), spoken.trim()].filter(Boolean).join(' ');
+            updateComposerActions();
+            userInput.focus();
+          }
+        } catch(error) {
+          alert(error.message || 'تعذر تشغيل المايكروفون. تحقق من الإذن.');
+        } finally {
+          voiceBtn.disabled = false;
+          voiceBtn.classList.remove('listening');
+          voiceBtn.innerHTML = voiceMicIcon;
+          voiceBtn.title = 'تسجيل صوت وتحويله إلى نص';
+        }
+        return;
+      }
+
       try {
-        const plugin = await getNativeSpeech();
-        let spoken = '';
-        if (plugin) {
-          await requestSpeechPermission(plugin);
-          const result = await plugin.start({ language: 'ar-IQ', maxResults: 1, partialResults: false, popup: false });
-          spoken = result?.matches?.[0] || '';
-        } else if (SpeechRecognitionAPI) {
-          spoken = await new Promise((resolve, reject) => {
-            const recognition = new SpeechRecognitionAPI();
-            recognition.lang = 'ar-IQ';
-            recognition.interimResults = false;
-            recognition.onresult = event => resolve(event.results?.[0]?.[0]?.transcript || '');
-            recognition.onerror = event => reject(new Error(event.error || 'تعذر سماع الصوت'));
-            recognition.start();
-          });
-        } else {
-          throw new Error('التعرف الصوتي غير مدعوم بهذا الجهاز.');
-        }
-        if (spoken.trim()) {
-          userInput.value = spoken.trim();
-          updateComposerActions();
-          userInput.focus();
-        }
+        voiceBtn.disabled = false;
+        voiceStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+        const mimeType = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
+        voiceRecorder = new MediaRecorder(voiceStream, mimeType ? { mimeType } : undefined);
+        voiceChunks = [];
+        voiceRecorder.ondataavailable = event => { if (event.data?.size) voiceChunks.push(event.data); };
+        voiceRecorder.onerror = event => {
+          console.error('MediaRecorder error:', event.error);
+          if (voiceRecording) { try { voiceRecorder.stop(); } catch (_) {} }
+        };
+        voiceRecorder.onstop = async () => {
+          const blob = new Blob(voiceChunks, { type:voiceRecorder?.mimeType || 'audio/webm' });
+          voiceRecording = false;
+          if (voiceRecordingTimer) window.clearTimeout(voiceRecordingTimer);
+          voiceRecordingTimer = null;
+          voiceStream?.getTracks().forEach(track => track.stop());
+          voiceStream = null;
+          voiceRecorder = null;
+          voiceChunks = [];
+          voiceBtn.disabled = true;
+          voiceBtn.classList.remove('listening');
+          voiceBtn.innerHTML = voiceMicIcon;
+          voiceBtn.title = 'تسجيل صوت وتحويله إلى نص';
+          try { await transcribeVoiceBlob(blob); }
+          catch (error) { alert(error.message || 'تعذر تحويل التسجيل إلى نص.'); }
+          finally { voiceBtn.disabled = false; updateComposerActions(); }
+        };
+        voiceRecorder.start(250);
+        voiceRecording = true;
+        voiceBtn.classList.add('listening');
+        voiceBtn.innerHTML = voiceStopIcon;
+        voiceBtn.title = 'إيقاف التسجيل وتحويله إلى نص';
+        voiceRecordingTimer = window.setTimeout(() => {
+          if (voiceRecording && voiceRecorder?.state === 'recording') voiceRecorder.stop();
+        }, 90000);
       } catch(error) {
-        alert(error.message || 'تعذر تشغيل المايكروفون. تحقق من الإذن.');
-      } finally {
+        voiceStream?.getTracks().forEach(track => track.stop());
+        voiceStream = null;
+        voiceRecording = false;
         voiceBtn.disabled = false;
         voiceBtn.classList.remove('listening');
         voiceBtn.innerHTML = voiceMicIcon;
+        voiceBtn.title = 'تسجيل صوت وتحويله إلى نص';
+        alert(error.message || 'تعذر الوصول إلى المايكروفون. تحقق من إذن التسجيل في إعدادات Android.');
       }
     }
+    voiceBtn.title = 'تسجيل صوت وتحويله إلى نص';
     voiceBtn.addEventListener('click', dictateMessage);
     // Local conversation archive: saved on this device.
     const ARCHIVE_KEY = 'raven_conversations_v1';
