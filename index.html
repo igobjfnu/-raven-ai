@@ -1665,7 +1665,29 @@
       const file = attachmentInput.files && attachmentInput.files[0];
       if (!file) return;
       if (file.type.startsWith('image/')) {
-        alert('وصل اختيار الصورة. تحليل الصور يحتاج ربط نموذج يدعم الرؤية، وهذا الربط غير مفعّل حالياً. ما راح أدّعي أن ChatNova حلّلها.');
+        if (file.size > 3 * 1024 * 1024) {
+          alert('الصورة أكبر من 3 ميغابايت. اختَر صورة أصغر حتى نرسلها بأمان.');
+          attachmentInput.value = '';
+          return;
+        }
+        try {
+          window.ravenPendingImage = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('تعذر قراءة الصورة.'));
+            reader.readAsDataURL(file);
+          });
+          attachedName = file.name;
+          attachmentPreview.hidden = false;
+          attachmentPreview.textContent = '🖼️ ' + file.name + ' · جاهزة للتحليل';
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = 'إزالة';
+          remove.addEventListener('click', clearAttachment);
+          attachmentPreview.appendChild(remove);
+        } catch (error) {
+          alert('ما كدرت أقرأ الصورة. جرّب صورة ثانية.');
+        }
         attachmentInput.value = '';
         return;
       }
