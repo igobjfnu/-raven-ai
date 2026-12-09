@@ -779,6 +779,73 @@
     body.raven-app-mode .bubble { overflow-wrap:anywhere; }
     @keyframes micPulse { 50% { box-shadow:0 0 0 6px #ffffff18; } }
 
+
+    /* ChatNova native-style Android finish: real app shell, adaptive themes and touch controls */
+    body.raven-app-mode { background:var(--bg)!important; color:var(--text); }
+    html[data-theme="dark"] body.raven-app-mode { --bg:#080a10;--bg-card:#10141e;--bg-soft:#171d29;--text:#f4f6fb;--text-muted:#9ba6b8;--border:rgba(151,130,220,.22);--input-bg:#0d111a; }
+    html[data-theme="light"] body.raven-app-mode { --bg:#f4f6fb;--bg-card:#fff;--bg-soft:#e9edf5;--text:#172033;--text-muted:#667085;--border:rgba(100,85,160,.2);--input-bg:#fff; }
+    html[data-theme="dim"] body.raven-app-mode { --bg:#191c24;--bg-card:#232834;--bg-soft:#2b3240;--text:#edf0f7;--text-muted:#a8afbd;--border:rgba(180,170,220,.2);--input-bg:#1d222d; }
+    html[data-theme="black"] body.raven-app-mode { --bg:#000;--bg-card:#09090d;--bg-soft:#111116;--text:#f7f7fb;--text-muted:#9999a8;--border:rgba(150,120,255,.25);--input-bg:#030306; }
+    body.raven-app-mode[data-accent="violet"] { --primary:#8b5cf6;--primary-hover:#7c3aed;--accent:#c4b5fd; }
+    body.raven-app-mode[data-accent="blue"] { --primary:#3b82f6;--primary-hover:#2563eb;--accent:#7dd3fc; }
+    body.raven-app-mode[data-accent="teal"] { --primary:#0d9488;--primary-hover:#0f766e;--accent:#5eead4; }
+    body.raven-app-mode[data-accent="rose"] { --primary:#e11d48;--primary-hover:#be123c;--accent:#fda4af; }
+    body.raven-app-mode[data-accent="amber"] { --primary:#d97706;--primary-hover:#b45309;--accent:#fcd34d; }
+    body.raven-app-mode[data-accent="green"] { --primary:#16a34a;--primary-hover:#15803d;--accent:#86efac; }
+    body.raven-app-mode header { background:color-mix(in srgb,var(--bg) 94%,transparent)!important;border-bottom:1px solid var(--border)!important; }
+    body.raven-app-mode .chat-card { background:var(--bg)!important;border-color:var(--border)!important;box-shadow:none!important;height:100%!important;min-height:0!important; }
+    body.raven-app-mode .chat-header { background:var(--bg-card)!important;border-bottom:1px solid var(--border)!important; }
+    body.raven-app-mode .chat-title { color:var(--text)!important; }
+    body.raven-app-mode .chat-body { background:var(--bg)!important; }
+    body.raven-app-mode .message.ai .bubble { background:var(--bg-card)!important;color:var(--text)!important;border:1px solid var(--border)!important; }
+    body.raven-app-mode .message.user .bubble { background:color-mix(in srgb,var(--primary) 18%,var(--bg-card))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--primary) 35%,transparent)!important; }
+    body.raven-app-mode .suggestions { background:var(--bg)!important; }
+    body.raven-app-mode .suggestion,body.raven-app-mode .composer-tool { background:var(--bg-soft)!important;color:var(--text)!important;border-color:var(--border)!important; }
+    body.raven-app-mode .composer-tool.active { background:color-mix(in srgb,var(--primary) 22%,var(--bg-card))!important;border-color:var(--primary)!important; }
+    body.raven-app-mode .chat-input-area { background:var(--bg-card)!important;border-top:1px solid var(--border)!important; }
+    body.raven-app-mode .composer-main { background:var(--input-bg)!important;border-color:var(--border)!important; }
+    body.raven-app-mode .chat-input { color:var(--text)!important; }
+    body.raven-app-mode .plus-button,body.raven-app-mode .voice-btn,body.raven-app-mode .voice-call-btn { background:var(--bg-soft)!important;color:var(--text)!important;border-color:var(--border)!important; }
+    body.raven-app-mode .send-btn { background:var(--primary)!important;color:#fff!important; }
+    body.raven-app-mode .voice-btn.listening,body.raven-app-mode .voice-call-btn.active { background:var(--primary)!important;color:#fff!important;border-color:var(--primary)!important; }
+    body.raven-app-mode .raven-sidebar { background:var(--bg-card)!important;border-color:var(--border)!important;color:var(--text)!important; }
+    body.raven-app-mode .sidebar-new-chat { background:var(--primary)!important;color:#fff!important; }
+    body.raven-app-mode .sidebar-bottom button,body.raven-app-mode .conversation-item { color:var(--text)!important;background:var(--bg-soft)!important;border-color:var(--border)!important; }
+    body.raven-app-mode .settings-panel { right:0!important;left:auto!important;transform:translateX(105%);background:var(--bg-card)!important;color:var(--text)!important;border-left:0!important;border-right:1px solid var(--border)!important;padding:calc(1.2rem + env(safe-area-inset-top)) 1rem calc(1.2rem + env(safe-area-inset-bottom))!important;width:min(390px,92vw)!important;z-index:221!important; }
+    body.raven-app-mode .settings-panel.open { transform:translateX(0)!important; }
+    body.raven-app-mode .overlay-settings { z-index:220!important;background:rgba(0,0,0,.58)!important;backdrop-filter:blur(5px); }
+    body.raven-app-mode .settings-panel input,body.raven-app-mode .settings-panel select { accent-color:var(--primary); }
+    body.raven-app-mode .settings-panel .btn-primary { background:var(--primary)!important;color:#fff!important; }
+    body.raven-app-mode .settings-panel .btn-ghost { color:var(--text)!important;border-color:var(--border)!important; }
+    body.raven-app-mode .settings-section-title { color:var(--accent)!important;border-color:var(--border)!important; }
+    body.raven-app-mode #header nav { justify-content:center; }
+    body.raven-app-mode #header .logo { margin-inline:auto; }
+    body.raven-app-mode #header .nav-actions { inset-inline-start:12px; }
+    body.raven-app-mode #openSidebarBtn { display:grid!important;place-items:center;width:42px;height:42px;color:var(--text)!important;background:var(--bg-soft)!important;border:1px solid var(--border)!important; }
+    body.raven-app-mode .chat-menu-btn { color:var(--text)!important;background:var(--bg-soft)!important;border-color:var(--border)!important; }
+    body.raven-app-mode .message-actions { display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0 0 2.4rem; }
+    body.raven-app-mode .message-actions .composer-tool { min-height:34px;padding:.3rem .62rem;font-size:.75rem; }
+    body.raven-app-mode .message-image { max-width:min(100%,320px); }
+    body.raven-app-mode .chat-input { font-size:16px!important; }
+    body.raven-app-mode .raven-sidebar { padding-top:max(1rem,env(safe-area-inset-top));padding-bottom:max(1rem,env(safe-area-inset-bottom)); }
+    body.raven-app-mode .splash-screen { background:var(--bg)!important; }
+    body.raven-app-mode .splash-mark { filter:none!important; }
+    body.raven-app-mode .attachment-preview { color:var(--text)!important;background:var(--bg-soft)!important; }
+    body.raven-app-mode .chat-card,body.raven-app-mode .demo-section,body.raven-app-mode .demo-section>.container { min-height:0!important; }
+    body.raven-app-mode .demo-section { flex:1 1 auto;height:0; }
+    body.raven-app-mode .demo-section>.container { height:100%; }
+    body.raven-app-mode .chat-card { height:100%!important; }
+    body.raven-app-mode .voice-call-btn svg,body.raven-app-mode .voice-btn svg { stroke:currentColor!important; }
+    body.raven-app-mode button { -webkit-tap-highlight-color:transparent;touch-action:manipulation; }
+    body.raven-app-mode .settings-panel h3 { font-size:1.15rem; }
+    @media(max-width:720px) {
+      body.raven-app-mode header { padding-top:calc(.35rem + env(safe-area-inset-top))!important; }
+      body.raven-app-mode .chat-header { min-height:56px;padding:.55rem .65rem!important; }
+      body.raven-app-mode .chat-input-area { padding-bottom:max(.65rem,env(safe-area-inset-bottom))!important; }
+      body.raven-app-mode .settings-panel { width: min(390px,94vw)!important; }
+      body.raven-app-mode .message-actions { margin-inline-start:0; }
+    }
+
   </style>
 </head>
 <body>
@@ -1072,6 +1139,7 @@
     }
     applyThemeMode(localStorage.getItem('raven_theme') || 'dark');
     applyBackground(localStorage.getItem('raven_background') || 'glow');
+    document.body.dataset.accent = localStorage.getItem('raven_accent') || 'violet';
     themeModeSelect.addEventListener('change', () => applyThemeMode(themeModeSelect.value));
     backgroundSelect.addEventListener('change', () => applyBackground(backgroundSelect.value));
 
@@ -1367,16 +1435,21 @@
         const speakButton = document.createElement('button');
         speakButton.type = 'button'; speakButton.className = 'composer-tool'; speakButton.textContent = 'استمع';
         speakButton.addEventListener('click', () => {
-          if (!('speechSynthesis' in window)) { speakButton.textContent = 'الصوت غير مدعوم'; return; }
-          if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); speakButton.textContent = 'استمع'; return; }
-          const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 5000));
-          utterance.lang = /[\u0600-\u06FF]/.test(String(text)) ? 'ar' : 'en-US';
-          const selected = localStorage.getItem('raven_voice') || '';
-          const voice = window.speechSynthesis.getVoices().find(item => item.name === selected);
-          if (voice) utterance.voice = voice;
-          utterance.onend = utterance.onerror = () => { speakButton.textContent = 'استمع'; };
-          window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+          if (!('speechSynthesis' in window)) { speakButton.textContent = 'الصوت غير متاح'; return; }
+          if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            speakButton.textContent = 'استمع';
+            return;
+          }
           speakButton.textContent = 'إيقاف القراءة';
+          const ok = speakRaven(text);
+          if (!ok) speakButton.textContent = 'تعذر التشغيل';
+          const reset = () => { speakButton.textContent = 'استمع'; };
+          window.speechSynthesis.onvoiceschanged = () => {};
+          const utteranceCheck = window.setInterval(() => {
+            if (!window.speechSynthesis.speaking) { window.clearInterval(utteranceCheck); reset(); }
+          }, 500);
+          window.setTimeout(() => { window.clearInterval(utteranceCheck); reset(); }, 60000);
         });
         actions.appendChild(speakButton);
         msg.appendChild(actions);
@@ -1598,17 +1671,22 @@
     const voiceStopIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     async function getNativeSpeech() {
       if (!window.Capacitor?.isNativePlatform?.()) return null;
-      const plugin = await Promise.race([
-        window.ravenSpeechPluginPromise || Promise.resolve(null),
-        new Promise(resolve => setTimeout(() => resolve(null), 4500))
-      ]);
-      return plugin || null;
+      try {
+        const plugin = await Promise.race([
+          window.ravenSpeechPluginPromise || Promise.resolve(null),
+          new Promise(resolve => setTimeout(() => resolve(null), 7000))
+        ]);
+        return plugin || null;
+      } catch (error) {
+        console.warn('Native speech bridge unavailable:', error);
+        return null;
+      }
     }
     async function requestSpeechPermission(plugin) {
       const status = await plugin.requestPermissions();
       if (status?.speechRecognition !== 'granted') throw new Error('لازم تسمح باستخدام المايكروفون حتى يشتغل الصوت.');
       const availability = await plugin.available();
-      if (!availability?.available) throw new Error('خدمة التعرف على الكلام غير متاحة بالجهاز. حدّث خدمة Google للتعرف على الصوت.');
+      if (!availability?.available) throw new Error('خدمة التعرف على الكلام غير متاحة بالجهاز. تحقق من خدمات التعرف على الكلام في إعدادات Android.');
     }
     function getSelectedVoice() {
       const selected = localStorage.getItem('raven_voice') || '';
@@ -1617,16 +1695,29 @@
     function speakRaven(text) {
       if (!('speechSynthesis' in window) || !text) {
         if (voiceCallActive) startVoiceListening();
-        return;
+        return false;
       }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
-      utterance.lang = /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en-US';
-      const voice = getSelectedVoice();
-      if (voice) utterance.voice = voice;
-      utterance.onend = () => { if (voiceCallActive) startVoiceListening(); };
-      utterance.onerror = () => { if (voiceCallActive) startVoiceListening(); };
-      window.speechSynthesis.speak(utterance);
+      try {
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
+        const isArabic = /[\u0600-\u06FF]/.test(String(text));
+        const voices = synth.getVoices();
+        const selected = getSelectedVoice();
+        const voice = selected || (isArabic ? voices.find(item => /^ar([_-]|$)/i.test(item.lang)) : null);
+        utterance.lang = voice?.lang || (isArabic ? 'ar' : 'en-US');
+        if (voice) utterance.voice = voice;
+        utterance.rate = 1;
+        utterance.onend = () => { if (voiceCallActive) window.setTimeout(startVoiceListening, 250); };
+        utterance.onerror = () => { if (voiceCallActive) window.setTimeout(startVoiceListening, 500); };
+        synth.resume();
+        synth.speak(utterance);
+        return true;
+      } catch (error) {
+        console.warn('تعذر تشغيل القراءة الصوتية:', error);
+        if (voiceCallActive) window.setTimeout(startVoiceListening, 500);
+        return false;
+      }
     }
     async function startVoiceListening() {
       if (!voiceCallActive || nativeSpeechBusy) return;
@@ -1780,7 +1871,12 @@
     function applyMotion(value) { const p=String(value || 'slide-5').split('-'); const family=motionFamilies.includes(p[0])?p[0]:'slide'; const speed=Math.max(1,Math.min(10,Number(p[1])||5)); document.body.dataset.motionFamily=family; document.body.style.setProperty('--raven-motion-duration',(1.1-speed*.07)+'s'); localStorage.setItem('raven_motion',family+'-'+speed); }
     motionSelect.value=localStorage.getItem('raven_motion') || 'slide-5'; applyMotion(motionSelect.value); motionSelect.addEventListener('change',()=>applyMotion(motionSelect.value));
     const accentSelect=document.getElementById('accentSelect');
-    function applyAccent(value) { document.body.dataset.accent=value; localStorage.setItem('raven_accent',value); }
+    function applyAccent(value) {
+      const safe = ['violet','blue','teal','rose','amber','green'].includes(value) ? value : 'violet';
+      document.body.dataset.accent = safe;
+      localStorage.setItem('raven_accent', safe);
+      if (accentSelect) accentSelect.value = safe;
+    }
     const voiceSelect = document.getElementById('voiceSelect');
     function loadSpeechVoices() {
       if (!('speechSynthesis' in window)) return;
