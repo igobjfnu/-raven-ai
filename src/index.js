@@ -170,7 +170,10 @@ async function handleChat(request, env) {
     }
     const task = classifyTask(lastUserText, imageData);
     const mode = ["auto", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
-    if (task === "image") {\n      if (mode === "groq") return json({ error: "توليد الصور متاح عبر Gemini فقط. غيّر الاختيار إلى Gemini أو تلقائي." }, 400);\n      return generateGeminiImage(lastUserText, env);\n    }
+    if (task === "image") {
+      if (mode === "groq") return json({ error: "توليد الصور متاح عبر Gemini فقط. غيّر الاختيار إلى Gemini أو تلقائي." }, 400);
+      return generateGeminiImage(lastUserText, env);
+    }
     const order = providerOrder(task, mode);
     let lastError;
     for (let index = 0; index < order.length; index++) {
