@@ -1,187 +1,234 @@
-const DEFAULT_MODEL = "openai/gpt-oss-120b";
-const ALLOWED_MODELS = new Set(["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]);
-const SEARCH_MODELS = new Set(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
-const CORS_HEADERS = {
+const MODELS = {
+  groq: "openai/gpt-oss-120b",
+  gemini: "gemini-3.8-flash",
+  geminiImage: "gemini-3.1-flash-image",
+  groqVision: "meta-llama/llama-4-scout-17b-16e-instruct"
+};
+const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Vary": "Origin"
 };
-const MAX_MESSAGES = 22;
-const MAX_MESSAGE_LENGTH = 12000;
-const MAX_IMAGE_LENGTH = 4_500_000;
-const REQUEST_TIMEOUT_MS = 45_000;
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+const apiKey = (provider, env) => {
+  const name = provider === "gemini" ? "GEMINI_API_KEY" : "GROQ_API_KEY";
+  return env[name]?.trim() || "";
+};
+const modelFor = (provider, env) => provider === "gemini"
+  ? (env.GEMINI_MODEL?.trim() || MODELS.gemini)
+  : (env.GROQ_MODEL?.trim() || MODELS.groq);
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
-}
-
-function validateMessages(input) {
-  if (!Array.isArray(input) || input.length < 1) {
-    throw new Error("لم تصل رسائل المحادثة بشكل صحيح. ابدأ محادثة جديدة وحاول مرة ثانية.");
-  }
-  // Older saved conversations can contain more messages than the current API window.
-  const normalized = input.filter(m => m && ["system", "user", "assistant"].includes(m.role) &&
-    typeof m.content === "string" && m.content.length <= MAX_MESSAGE_LENGTH);
-  if (!normalized.length) throw new Error("ماكو رسائل نصية صالحة لإرسالها.");
-  const system = normalized.find(m => m.role === "system");
-  const recent = normalized.filter(m => m.role !== "system").slice(-(system ? MAX_MESSAGES - 1 : MAX_MESSAGES));
+function normalizeMessages(input) {
+  if (!Array.isArray(input) || !input.length) throw new Error("لم تصل رسائل المحادثة بشكل صحيح.");
+  const valid = input.filter(m => m && ["system", "user", "assistant"].includes(m.role) &&
+    typeof m.content === "string" && m.content.length <= 12000);
+  if (!valid.length) throw new Error("ماكو رسائل نصية صالحة لإرسالها.");
+  const system = valid.find(m => m.role === "system");
+  const recent = valid.filter(m => m.role !== "system").slice(-(system ? 21 : 22));
   return [...(system ? [system] : []), ...recent].map(m => ({ role: m.role, content: m.content }));
 }
 
-async function handleChat(request, env) {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const apiKey = env.GROQ_API_KEY?.trim();
-  if (!apiKey) return json({ error: "لم يتم إعداد مفتاح خدمة الذكاء الاصطناعي في Cloudflare." }, 503);
+function classifyTask(text, imageData) {
+  if (imageData) return "vision";
+  if (/((اريد|أريد|سوي|سويلي|اعمل|أنشئ|انشئ|صمم|صمّم|ولد|ولّد|ارسم|generate|create|make).{0,35}(شعار|صورة|بوستر|خلفية|logo|image|poster|wallpaper)|(شعار|صورة|بوستر|خلفية|logo|image|poster|wallpaper).{0,25}(صمم|ارسم|انشئ|أنشئ|سوي|ولد))/i.test(text)) return "image";
+  if (/(برمج|كود|برنامج|تطبيق|موقع|debug|refactor|write code|software engineer|coding)/i.test(text)) return "coding";
+  if (/(مقال|موضوع تعبير|اكتب تقرير|تقرير عن|essay|article|blog post|research paper)/i.test(text)) return "writing";
+  if (/(ابحث|آخر الأخبار|اخر الاخبار|مصادر حديثة|latest|search the web|current news)/i.test(text)) return "research";
+  if (/(افكار|أفكار|عصف ذهني|ابتكر|اقتراحات ابداعية|brainstorm|creative ideas)/i.test(text)) return "creative";
+  if (/(حلل|حلّل|قارن|خطة استراتيجية|تحليل مفصل|analyze|compare|strategy)/i.test(text)) return "analysis";
+  return "chat";
+}
 
-  let body;
-  try { body = await request.json(); }
-  catch { return json({ error: "تعذر قراءة الطلب. حدّث الصفحة وحاول مرة ثانية." }, 400); }
+function providerOrder(task, mode) {
+  if (mode === "gemini") return ["gemini"];
+  if (mode === "groq") return ["groq"];
+  const preferred = ["writing", "image", "creative", "analysis"].includes(task) ? "gemini" : "groq";
+  return [preferred, preferred === "gemini" ? "groq" : "gemini"];
+}
 
+async function fetchWithTimeout(url, options, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    let model = ALLOWED_MODELS.has(body?.model) ? body.model : DEFAULT_MODEL;
-    const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
-    const lastUserText = [...rawMessages].reverse().find(m => m?.role === "user" && typeof m.content === "string")?.content || "";
-    const freshInfoPattern = /(باجر|غدا|غداً|اليوم|حاليا|حالياً|الآن|هسه|طقس|الجو|درجة الحرارة|حرارة|عطلة|عطله|دوام|إغلاق|اغلاق|آخر الأخبار|اخر الاخبار|آخر تحديث|احدث|سعر اليوم|أسعار اليوم|مباشر|current|latest|today|tomorrow|right now|weather|temperature|forecast|breaking news|live price)/i;
-    const wantsSearch = body?.webSearch === true || freshInfoPattern.test(lastUserText);
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGemini(messages, env, imageData = "") {
+  const key = apiKey("gemini", env);
+  if (!key) throw new Error("مفتاح Gemini غير موجود. أضف GEMINI_API_KEY في Cloudflare Secrets.");
+  const model = imageData ? (env.GEMINI_VISION_MODEL?.trim() || MODELS.gemini) : modelFor("gemini", env);
+  const system = messages.find(m => m.role === "system")?.content;
+  const history = messages.filter(m => m.role !== "system");
+  const contents = history.map((m, index) => {
+    const isLast = index === history.length - 1;
+    const parts = [{ text: m.content }];
+    if (isLast && imageData) {
+      const match = imageData.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([\s\S]+)$/i);
+      if (!match) throw new Error("صيغة الصورة غير مدعومة.");
+      parts.push({ inlineData: { mimeType: match[1].replace("image/jpg", "image/jpeg"), data: match[2] } });
+    }
+    return { role: m.role === "assistant" ? "model" : "user", parts };
+  });
+  const payload = {
+    contents,
+    generationConfig: { temperature: 0.6, maxOutputTokens: 4096 }
+  };
+  if (system) payload.systemInstruction = { parts: [{ text: system }] };
+  const response = await fetchWithTimeout(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(payload) }
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error?.message || "فشل اتصال Gemini (" + response.status + ").");
+    error.status = response.status;
+    throw error;
+  }
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const reply = parts.filter(p => typeof p.text === "string").map(p => p.text).join("\n").trim();
+  if (!reply) throw new Error("Gemini لم يرجع نصاً صالحاً.");
+  return { reply, provider: "Gemini", model: data.modelVersion || model };
+}
+
+async function callGroq(messages, env, imageData = "") {
+  const key = apiKey("groq", env);
+  if (!key) throw new Error("مفتاح Groq غير موجود. أضف GROQ_API_KEY في Cloudflare Secrets.");
+  const model = imageData ? (env.GROQ_VISION_MODEL?.trim() || MODELS.groqVision) : modelFor("groq", env);
+  let requestMessages = messages;
+  if (imageData) {
+    const lastUser = [...messages].map((m, i) => ({ m, i })).reverse().find(x => x.m.role === "user");
+    if (!lastUser) throw new Error("أرسل سؤالاً مع الصورة حتى أتمكن من تحليلها.");
+    requestMessages = messages.map((m, i) => i === lastUser.i ? {
+      role: "user",
+      content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: imageData } }]
+    } : m);
+  }
+  const response = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify({ model, messages: requestMessages, temperature: 0.6, max_completion_tokens: 3000 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error?.message || "فشل اتصال Groq (" + response.status + ").");
+    error.status = response.status;
+    throw error;
+  }
+  const reply = data.choices?.[0]?.message?.content;
+  if (typeof reply !== "string" || !reply.trim()) throw new Error("Groq لم يرجع نصاً صالحاً.");
+  return { reply, provider: imageData ? "Groq Vision" : "Groq", model: data.model || model };
+}
+
+async function generateGeminiImage(prompt, env) {
+  const key = apiKey("gemini", env);
+  if (!key) return json({ error: "توليد الصور يحتاج GEMINI_API_KEY. تأكد من إضافته في Cloudflare Secrets." }, 503);
+  const model = env.GEMINI_IMAGE_MODEL?.trim() || MODELS.geminiImage;
+  const response = await fetchWithTimeout(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+      })
+    },
+    90000
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return json({ error: data.error?.message || "فشل توليد الصورة عبر Gemini (" + response.status + ")." }, response.status);
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const image = parts.find(p => p.inlineData?.data);
+  if (!image) {
+    const explanation = parts.filter(p => p.text).map(p => p.text).join("\n");
+    return json({ error: explanation || "Gemini لم يرجع صورة. قد لا يكون نموذج الصور متاحاً لمفتاحك حالياً." }, 502);
+  }
+  const mime = image.inlineData.mimeType || "image/png";
+  const reply = parts.filter(p => p.text).map(p => p.text).join("\n").trim() || "تم إنشاء الصورة بواسطة Gemini.";
+  return json({ reply, generatedImage: "data:" + mime + ";base64," + image.inlineData.data, provider: "Gemini Image", model: data.modelVersion || model, task: "image" });
+}
+
+async function handleChat(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
+  try {
+    const raw = Array.isArray(body?.messages) ? body.messages : [];
+    const lastUserText = [...raw].reverse().find(m => m?.role === "user" && typeof m.content === "string")?.content || "";
     const imageData = typeof body?.imageData === "string" ? body.imageData : "";
-    const messages = validateMessages(rawMessages);
-
-    if (imageData) {
-      if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > MAX_IMAGE_LENGTH) {
-        return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
+    const messages = normalizeMessages(raw);
+    if (imageData && (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > 4500000)) {
+      return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
+    }
+    const task = classifyTask(lastUserText, imageData);
+    const mode = ["auto", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
+    if (task === "image") {
+      if (mode === "groq") return json({ error: "توليد الصور متاح عبر Gemini فقط. غيّر الاختيار إلى Gemini أو تلقائي." }, 400);
+      return generateGeminiImage(lastUserText, env);
+    }
+    const order = providerOrder(task, mode);
+    let lastError;
+    for (let index = 0; index < order.length; index++) {
+      const provider = order[index];
+      if (!apiKey(provider, env)) {
+        lastError = new Error(provider === "gemini" ? "مفتاح Gemini غير مضاف." : "مفتاح Groq غير مضاف.");
+        continue;
       }
-      model = "qwen/qwen3.8-27b";
-      let lastUser = -1;
-      for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "user") { lastUser = i; break; }
-      if (lastUser < 0) return json({ error: "أرسل سؤالاً مع الصورة حتى أتمكن من تحليلها." }, 400);
-      messages[lastUser] = { role: "user", content: [
-        { type: "text", text: messages[lastUser].content },
-        { type: "image_url", image_url: { url: imageData } }
-      ]};
-    } else if (wantsSearch && !SEARCH_MODELS.has(model)) {
-      model = DEFAULT_MODEL;
-    }
-
-    const requestMessages = wantsSearch ? [
-      ...messages.slice(0, 1),
-      { role: "system", content: "هذا السؤال يعتمد على معلومات حديثة أو آنية. استخدم أداة browser_search فعلياً قبل الإجابة، ولا تعتمد على معلوماتك القديمة أو تخمّن. إذا لم تجد مصدراً موثوقاً أو لم تنجح عملية البحث، صرّح بذلك بوضوح ولا تختلق نتائج. اذكر تاريخ المعلومة ومصادرها عندما تكون متاحة." },
-      ...messages.slice(1)
-    ] : messages;
-
-    const payload = { model, messages: requestMessages, temperature: wantsSearch ? 0.3 : 0.6, max_completion_tokens: 2048 };
-    if (SEARCH_MODELS.has(model)) payload.reasoning_effort = body?.deepThink === true ? "high" : "medium";
-    if (wantsSearch && SEARCH_MODELS.has(model)) {
-      payload.tools = [{ type: "browser_search" }];
-      payload.tool_choice = "auto";
-    }
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    let upstream;
-    try {
-      upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-    } catch (error) {
-      if (error?.name === "AbortError") return json({ error: "تأخر مزود الذكاء الاصطناعي أكثر من اللازم. حاول مرة ثانية." }, 504);
-      return json({ error: "تعذر الاتصال بمزود الذكاء الاصطناعي. تحقق من اتصال الخادم وحاول مجدداً." }, 502);
-    } finally { clearTimeout(timeout); }
-
-    let result = await upstream.json().catch(() => ({}));
-    // Best-effort quota fallback for normal text chats. This can help when the
-    // selected large model has its own rate limit, but cannot bypass account-wide quotas.
-    if (upstream.status === 429 && !imageData && model === DEFAULT_MODEL) {
-      const fallbackModel = "openai/gpt-oss-20b";
-      const fallbackPayload = { ...payload, model: fallbackModel };
-      const fallbackController = new AbortController();
-      const fallbackTimeout = setTimeout(() => fallbackController.abort(), REQUEST_TIMEOUT_MS);
       try {
-        upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify(fallbackPayload),
-          signal: fallbackController.signal
+        const result = provider === "gemini"
+          ? await callGemini(messages, env, imageData)
+          : await callGroq(messages, env, imageData);
+        return json({
+          ...result,
+          task,
+          providerMode: mode,
+          fallback: mode === "auto" && index > 0,
+          searched: false
         });
-        result = await upstream.json().catch(() => ({}));
-        if (upstream.ok) model = fallbackModel;
       } catch (error) {
-        if (error?.name === "AbortError") return json({ error: "تأخر النموذج الاحتياطي. حاول مرة ثانية بعد قليل." }, 504);
-        return json({ error: "تعذر الاتصال بالنموذج الاحتياطي." }, 502);
-      } finally { clearTimeout(fallbackTimeout); }
+        lastError = error;
+        if (mode !== "auto" || (error.status && ![408, 429, 500, 502, 503, 504].includes(error.status))) break;
+      }
     }
-    if (!upstream.ok) {
-      if (upstream.status === 401) return json({ error: "مفتاح Groq غير صالح أو تم إلغاؤه. حدّث GROQ_API_KEY في إعدادات Cloudflare." }, 401);
-      if (upstream.status === 429) return json({ error: "حالياً استُهلكت حصة الطلبات المتاحة لدى مزوّد الخدمة، وحتى النموذج الاحتياطي وصل للحد. لا يمكن لأي تطبيق إزالة حدود الخطة؛ جرّب بعد تجدد الحصة أو أضف مزوّداً احتياطياً بمفتاح مستقل." }, 429);
-      return json({ error: result?.error?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي." }, upstream.status);
-    }
-    const reply = result?.choices?.[0]?.message?.content;
-    if (typeof reply !== "string" || !reply.trim()) return json({ error: "لم يصل رد نصي صالح من مزود الذكاء الاصطناعي." }, 502);
-    return json({ reply, model: result.model || model, searched: wantsSearch && SEARCH_MODELS.has(model), usedVision: Boolean(imageData) });
+    return json({ error: lastError?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي." }, lastError?.status || 502);
   } catch (error) {
     return json({ error: error.message || "حدث خطأ داخلي أثناء معالجة الطلب." }, 400);
   }
 }
 
-
 async function handleTranscription(request, env) {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const apiKey = env.GROQ_API_KEY?.trim();
-  if (!apiKey) return json({ error: "لم يتم إعداد مفتاح خدمة الذكاء الاصطناعي في Cloudflare." }, 503);
+  const key = env.GROQ_API_KEY?.trim();
+  if (!key) return json({ error: "لم يتم إعداد مفتاح خدمة الصوت في Cloudflare." }, 503);
   const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > 20 * 1024 * 1024) return json({ error: "التسجيل أكبر من الحد المسموح. سجّل مقطعاً أقصر." }, 413);
-
+  if (declaredLength > 20 * 1024 * 1024) return json({ error: "التسجيل أكبر من الحد المسموح." }, 413);
   let form;
-  try { form = await request.formData(); }
-  catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
+  try { form = await request.formData(); } catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
   const audio = form.get("file");
-  if (!(audio instanceof File) || audio.size < 200) return json({ error: "التسجيل فارغ أو غير صالح. سجّل صوتك مرة ثانية." }, 400);
-  if (audio.size > 18 * 1024 * 1024) return json({ error: "حجم التسجيل كبير. سجّل مقطعاً أقصر." }, 413);
-  const allowedTypes = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/x-wav", "audio/mp3"];
-  if (audio.type && !allowedTypes.some(type => audio.type.toLowerCase().startsWith(type))) {
-    return json({ error: "صيغة التسجيل غير مدعومة على هذا الجهاز." }, 415);
-  }
-
+  if (!(audio instanceof File) || audio.size < 200 || audio.size > 18 * 1024 * 1024) return json({ error: "التسجيل فارغ أو غير صالح أو حجمه كبير." }, 413);
   const upstreamForm = new FormData();
   const extension = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : audio.type.includes("wav") ? "wav" : audio.type.includes("mpeg") || audio.type.includes("mp3") ? "mp3" : "webm";
   upstreamForm.append("file", audio, "chatnova-recording." + extension);
   upstreamForm.append("model", "whisper-large-v3-turbo");
   upstreamForm.append("language", "ar");
   upstreamForm.append("response_format", "json");
-  upstreamForm.append("temperature", "0");
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
-  let upstream;
-  try {
-    upstream = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: upstreamForm,
-      signal: controller.signal
-    });
-  } catch (error) {
-    if (error?.name === "AbortError") return json({ error: "تأخر تحويل التسجيل إلى نص. جرّب مقطعاً أقصر." }, 504);
-    return json({ error: "تعذر الاتصال بخدمة تحويل الصوت إلى نص." }, 502);
-  } finally { clearTimeout(timeout); }
-
-  const result = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) {
-    if (upstream.status === 401) return json({ error: "مفتاح خدمة الصوت غير صالح. راجع إعدادات Cloudflare." }, 401);
-    if (upstream.status === 429) return json({ error: "وصلت خدمة تحويل الصوت إلى حد الطلبات مؤقتاً. انتظر قليلاً." }, 429);
-    return json({ error: result?.error?.message || "تعذر تحويل التسجيل إلى نص." }, upstream.status);
-  }
-  const transcript = typeof result?.text === "string" ? result.text.trim() : "";
-  if (!transcript) return json({ error: "ما التقطت كلاماً واضحاً من التسجيل." }, 422);
-  return json({ text: transcript, model: "whisper-large-v3-turbo" });
+  const response = await fetchWithTimeout("https://api.groq.com/openai/v1/audio/transcriptions", {
+    method: "POST", headers: { Authorization: "Bearer " + key }, body: upstreamForm
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return json({ error: data.error?.message || "تعذر تحويل التسجيل إلى نص." }, response.status);
+  const text = typeof data.text === "string" ? data.text.trim() : "";
+  if (!text) return json({ error: "ما التقطت كلاماً واضحاً من التسجيل." }, 422);
+  return json({ text, model: "whisper-large-v3-turbo", provider: "Groq" });
 }
 
 export default {

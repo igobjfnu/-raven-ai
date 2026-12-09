@@ -1,0 +1,54 @@
+name: ChatNova code validation
+
+on:
+  push:
+    branches:
+      - feature/smart-ai-router
+    paths:
+      - "src/index.js"
+      - "index.html"
+      - ".github/workflows/chatnova-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/index.js"
+      - "index.html"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker JavaScript syntax
+        run: node --check src/index.js
+      - name: Check executable inline browser JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          let checked = 0;
+          for (let i = 0; i < scripts.length; i++) {
+            const attrs = scripts[i][1] || '';
+            const type = (attrs.match(/type=["']([^"']+)["']/i) || [])[1]?.toLowerCase() || '';
+            const code = scripts[i][2] || '';
+            if (type === 'importmap' || type === 'application/json' || type === 'application/ld+json') continue;
+            if (type && type !== 'module' && type !== 'text/javascript' && type !== 'application/javascript') continue;
+            if (!code.trim()) continue;
+            const ext = type === 'module' ? 'mjs' : 'js';
+            const file = '/tmp/chatnova-inline-' + i + '.' + ext;
+            fs.writeFileSync(file, code);
+            execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+            checked++;
+          }
+          if (!checked) throw new Error('No executable inline JavaScript scripts were checked.');
+          console.log('Checked ' + checked + ' executable inline script(s).');
+          NODE

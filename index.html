@@ -971,10 +971,11 @@
     <div class="form-group">
       <label>الموديل</label>
       <select id="modelSelect" style="width:100%;padding:0.7rem;border-radius:10px;border:1px solid rgba(128,128,128,0.2);background:var(--input-bg);color:var(--text);font-family:inherit">
-        <option value="openai/gpt-oss-120b">GPT-OSS 120B (موصى به)</option>
-        <option value="openai/gpt-oss-20b">GPT-OSS 20B (أسرع)</option>
-        <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (تحليل الصور)</option>
+        <option value="auto">تلقائي · يختار الأنسب للمهمة</option>
+        <option value="gemini">Gemini · جوجل</option>
+        <option value="groq">Groq · GPT-OSS</option>
       </select>
+      <p class="hint" style="margin-top:.45rem">الوضع التلقائي يستخدم Gemini للكتابة وتوليد الصور، وGroq للمحادثة والبرمجة. الاختيار اليدوي يلتزم بالمزوّد المحدد.</p>
     </div>
     <div class="form-group">
       <label>
@@ -1179,9 +1180,7 @@
     const CHAT_API_ORIGIN = window.Capacitor?.isNativePlatform?.() ? 'https://raven-ai.yidk508.workers.dev' : window.location.origin;
     const CHAT_ENDPOINT = `${CHAT_API_ORIGIN}/api/chat`;
     let savedModel = localStorage.getItem('raven_model');
-    let model = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].includes(savedModel)
-      ? savedModel
-      : 'openai/gpt-oss-120b';
+    let model = ['auto', 'gemini', 'groq'].includes(savedModel) ? savedModel : 'auto';
     let soundOn = localStorage.getItem('raven_sound') !== 'off';
     let isLoginMode = true;
     let currentUser = JSON.parse(localStorage.getItem('raven_user') || 'null');
@@ -1420,7 +1419,7 @@
     ];
     messages = [messages[0], ...restoreChatHistory()];
 
-    function addMessage(text, isUser, imageData = '') {
+    function addMessage(text, isUser, imageData = '', generatedImage = '', metadata = null) {
       const msg = document.createElement('div');
       msg.className = 'message ' + (isUser ? 'user' : 'ai');
       if (isUser) {
@@ -1443,7 +1442,23 @@
         }
       } else {
         msg.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
-        const codeBlocks = [...String(text).matchAll(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g)];
+        if (generatedImage) {
+          const image = document.createElement('img'); image.className='message-image generated-image';
+          image.src=generatedImage; image.alt='الصورة التي أنشأها ChatNova'; image.loading='lazy';
+          image.style.cssText='display:block;max-width:100%;border-radius:14px;margin-top:10px';
+          msg.querySelector('.bubble').appendChild(image);
+          const link=document.createElement('a'); link.href=generatedImage; link.download='ChatNova-generated-image.png';
+          link.textContent='⬇ حفظ الصورة'; link.style.cssText='display:inline-block;margin-top:8px';
+          msg.querySelector('.bubble').appendChild(link);
+        }
+        if (metadata && metadata.provider) {
+          const attribution = document.createElement('small');
+          attribution.className = 'provider-attribution';
+          attribution.textContent = 'المزوّد: ' + metadata.provider + (metadata.model ? ' · ' + metadata.model : '') + (metadata.fallback ? ' · احتياطي' : '');
+          attribution.style.cssText = 'display:block;margin-top:9px;color:var(--text-muted);font-size:.72rem;opacity:.85';
+          msg.querySelector('.bubble').appendChild(attribution);
+        }
+        const codeBlocks = [...String(text).matchAll(/\x60\x60\x60([a-zA-Z0-9_-]*)\n([\s\S]*?)\x60\x60\x60/g)];
         if (codeBlocks.length) {
           const downloads = document.createElement('div');
           downloads.className = 'message-downloads';
@@ -1539,7 +1554,7 @@
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     }
 
-    restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user', m.image || ''));
+    restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user', m.image || '', m.generatedImage || '', m.metadata || null));
 
     function showTyping() {
       const el = document.createElement('div');
@@ -1568,12 +1583,14 @@
         signal: activeChatController.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
+        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
       const reply = data.reply || 'ما قدرت أرد، جرب مرة ثانية.';
-      messages.push({ role: 'assistant', content: reply });
+      window.ravenLastProvider=data.provider||'ChatNova'; window.ravenLastTask=data.task||'chat'; window.ravenGeneratedImage=data.generatedImage||'';
+      window.ravenLastMetadata = { provider: data.provider || 'ChatNova', model: data.model || '', task: data.task || 'chat', fallback: data.fallback === true };
+      messages.push({ role: 'assistant', content: reply, metadata: window.ravenLastMetadata || null });
       if (messages.length > 21) messages = [messages[0], ...messages.slice(-20)];
       saveChatHistory();
       return reply;
@@ -1601,7 +1618,8 @@
       try {
         const reply = await callGroq(text);
         removeTyping();
-        addMessage(reply, false);
+        addMessage(reply, false, '', window.ravenGeneratedImage || '', window.ravenLastMetadata || null);
+        if(window.ravenGeneratedImage){if(messages.length&&messages[messages.length-1].role==='assistant')messages[messages.length-1].generatedImage=window.ravenGeneratedImage;window.ravenGeneratedImage='';}
         window.ravenLastReply = reply;
         if (voiceCallActive || localStorage.getItem('raven_auto_speak') === 'on') speakRaven(reply);
         saveChatHistory();
