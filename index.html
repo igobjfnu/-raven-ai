@@ -1438,6 +1438,7 @@
           if (!('speechSynthesis' in window)) { speakButton.textContent = 'الصوت غير متاح'; return; }
           if (window.speechSynthesis.speaking) {
             window.speechSynthesis.cancel();
+            window.ravenTtsActive = false;
             speakButton.textContent = 'استمع';
             return;
           }
@@ -1445,7 +1446,6 @@
           const ok = speakRaven(text);
           if (!ok) speakButton.textContent = 'تعذر التشغيل';
           const reset = () => { speakButton.textContent = 'استمع'; };
-          window.speechSynthesis.onvoiceschanged = () => {};
           const utteranceCheck = window.setInterval(() => {
             if (!window.ravenTtsActive && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) { window.clearInterval(utteranceCheck); reset(); }
           }, 500);
@@ -1660,7 +1660,7 @@
       } catch (error) { alert('تعذر تجهيز الصورة.'); }
     }));
     const voiceBtn = document.getElementById('voiceBtn');
-    function updateComposerActions() { const hasText = !!userInput.value.trim(); sendBtn.hidden = !hasText; voiceBtn.hidden = hasText; }
+    function updateComposerActions() { const hasText = !!userInput.value.trim(); sendBtn.hidden = !hasText; voiceBtn.hidden = hasText && !voiceRecording; }
     userInput.addEventListener('input', updateComposerActions); updateComposerActions();
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     let voiceCallActive = false;
@@ -1700,6 +1700,7 @@
       try {
         const synth = window.speechSynthesis;
         synth.cancel();
+        window.ravenTtsActive = false;
         const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
         const isArabic = /[\u0600-\u06FF]/.test(String(text));
         const voices = synth.getVoices();
