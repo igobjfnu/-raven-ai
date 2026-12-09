@@ -95,10 +95,31 @@ async function handleChat(request, env) {
       return json({ error: "تعذر الاتصال بمزود الذكاء الاصطناعي. تحقق من اتصال الخادم وحاول مجدداً." }, 502);
     } finally { clearTimeout(timeout); }
 
-    const result = await upstream.json().catch(() => ({}));
+    let result = await upstream.json().catch(() => ({}));
+    // Best-effort quota fallback for normal text chats. This can help when the
+    // selected large model has its own rate limit, but cannot bypass account-wide quotas.
+    if (upstream.status === 429 && !imageData && model === DEFAULT_MODEL) {
+      const fallbackModel = "openai/gpt-oss-20b";
+      const fallbackPayload = { ...payload, model: fallbackModel };
+      const fallbackController = new AbortController();
+      const fallbackTimeout = setTimeout(() => fallbackController.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify(fallbackPayload),
+          signal: fallbackController.signal
+        });
+        result = await upstream.json().catch(() => ({}));
+        if (upstream.ok) model = fallbackModel;
+      } catch (error) {
+        if (error?.name === "AbortError") return json({ error: "تأخر النموذج الاحتياطي. حاول مرة ثانية بعد قليل." }, 504);
+        return json({ error: "تعذر الاتصال بالنموذج الاحتياطي." }, 502);
+      } finally { clearTimeout(fallbackTimeout); }
+    }
     if (!upstream.ok) {
       if (upstream.status === 401) return json({ error: "مفتاح Groq غير صالح أو تم إلغاؤه. حدّث GROQ_API_KEY في إعدادات Cloudflare." }, 401);
-      if (upstream.status === 429) return json({ error: "وصلت الخدمة إلى حد الطلبات مؤقتاً. انتظر قليلاً ثم حاول مجدداً." }, 429);
+      if (upstream.status === 429) return json({ error: "حالياً استُهلكت حصة الطلبات المتاحة لدى مزوّد الخدمة، وحتى النموذج الاحتياطي وصل للحد. لا يمكن لأي تطبيق إزالة حدود الخطة؛ جرّب بعد تجدد الحصة أو أضف مزوّداً احتياطياً بمفتاح مستقل." }, 429);
       return json({ error: result?.error?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي." }, upstream.status);
     }
     const reply = result?.choices?.[0]?.message?.content;
