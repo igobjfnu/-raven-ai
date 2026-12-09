@@ -971,10 +971,11 @@
     <div class="form-group">
       <label>الموديل</label>
       <select id="modelSelect" style="width:100%;padding:0.7rem;border-radius:10px;border:1px solid rgba(128,128,128,0.2);background:var(--input-bg);color:var(--text);font-family:inherit">
-        <option value="openai/gpt-oss-120b">GPT-OSS 120B (موصى به)</option>
-        <option value="openai/gpt-oss-20b">GPT-OSS 20B (أسرع)</option>
-        <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (تحليل الصور)</option>
+        <option value="auto">تلقائي · يختار الأنسب للمهمة</option>
+        <option value="gemini">Gemini · جوجل</option>
+        <option value="groq">Groq · GPT-OSS</option>
       </select>
+      <p class="hint" style="margin-top:.45rem">الوضع التلقائي يستخدم Gemini للكتابة وتوليد الصور، وGroq للمحادثة والبرمجة. الاختيار اليدوي يلتزم بالمزوّد المحدد.</p>
     </div>
     <div class="form-group">
       <label>
@@ -1179,9 +1180,7 @@
     const CHAT_API_ORIGIN = window.Capacitor?.isNativePlatform?.() ? 'https://raven-ai.yidk508.workers.dev' : window.location.origin;
     const CHAT_ENDPOINT = `${CHAT_API_ORIGIN}/api/chat`;
     let savedModel = localStorage.getItem('raven_model');
-    let model = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].includes(savedModel)
-      ? savedModel
-      : 'openai/gpt-oss-120b';
+    let model = ['auto', 'gemini', 'groq'].includes(savedModel) ? savedModel : 'auto';
     let soundOn = localStorage.getItem('raven_sound') !== 'off';
     let isLoginMode = true;
     let currentUser = JSON.parse(localStorage.getItem('raven_user') || 'null');
@@ -1577,7 +1576,7 @@
         signal: activeChatController.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
+        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
