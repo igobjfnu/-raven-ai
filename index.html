@@ -1036,7 +1036,8 @@
   </script>
   <script>
     // ========== Config ==========
-    const CHAT_ENDPOINT = `${window.location.origin}/api/chat`;
+    const CHAT_API_ORIGIN = window.Capacitor?.isNativePlatform?.() ? 'https://raven-ai.yidk508.workers.dev' : window.location.origin;
+    const CHAT_ENDPOINT = `${CHAT_API_ORIGIN}/api/chat`;
     let savedModel = localStorage.getItem('raven_model');
     let model = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'].includes(savedModel)
       ? savedModel
@@ -1361,7 +1362,7 @@
           if (!('speechSynthesis' in window)) { speakButton.textContent = 'الصوت غير مدعوم'; return; }
           if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); speakButton.textContent = 'استمع'; return; }
           const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 5000));
-          utterance.lang = /[\\u0600-\\u06FF]/.test(String(text)) ? 'ar' : 'en-US';
+          utterance.lang = /[\u0600-\u06FF]/.test(String(text)) ? 'ar' : 'en-US';
           const selected = localStorage.getItem('raven_voice') || '';
           const voice = window.speechSynthesis.getVoices().find(item => item.name === selected);
           if (voice) utterance.voice = voice;
@@ -1612,7 +1613,7 @@
       }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 3000));
-      utterance.lang = /[\\u0600-\\u06FF]/.test(text) ? 'ar' : 'en-US';
+      utterance.lang = /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en-US';
       const voice = getSelectedVoice();
       if (voice) utterance.voice = voice;
       utterance.onend = () => { if (voiceCallActive) startVoiceListening(); };
@@ -1741,7 +1742,7 @@
       saveActiveConversation(); const item = getArchive().find(x => x.id === id); if (!item) return;
       activeConversationId = item.id; localStorage.setItem('raven_active_conversation',id);
       messages = [messages[0],...(item.messages || [])]; localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(item.messages || []));
-      chatBody.innerHTML = ''; (item.messages || []).forEach(m => addMessage(m.content,m.role === 'user')); closeSidebar();
+      chatBody.innerHTML = ''; (item.messages || []).forEach(m => addMessage(m.content,m.role === 'user',m.image || '')); closeSidebar();
     }
     function startNewConversation() {
       saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
@@ -1799,6 +1800,7 @@
       if (deepThinkEnabled) {
         prompt = 'قدّم إجابة أكثر عمقاً وتنظيماً، تحقق من الافتراضات، واشرح الخطوات والنتيجة بوضوح دون ادعاء قدرات غير متاحة.\n\n' + prompt;
       }
+      if (!prompt.trim() && window.ravenPendingImage) prompt = 'حلّل الصورة المرفقة واشرح محتواها.';
       if (!prompt.trim()) return;
       window.ravenDisplayText = (text || userInput.value || '').trim() + (attachedName ? '\n📎 ملف مرفق: ' + attachedName : '');
       const imageForMessage = window.ravenPendingImage || '';
