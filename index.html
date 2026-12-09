@@ -846,6 +846,71 @@
       body.raven-app-mode .message-actions { margin-inline-start:0; }
     }
 
+
+    /* Final Android polish: compact controls, accessible icon rail, stable branding */
+    body.raven-app-mode .logo img, body.raven-app-mode .avatar.ai img {
+      object-fit:contain!important;background:#111827!important;padding:5px!important;
+      border:1px solid var(--border)!important;border-radius:14px!important;
+    }
+    body.raven-app-mode .avatar.ai img { width:100%;height:100%; }
+    body.raven-app-mode .message .bubble { font-size:1.04rem;line-height:1.9;font-weight:500; }
+    body.raven-app-mode .message.ai .bubble strong { font-weight:800!important;color:var(--text)!important; }
+    body.raven-app-mode .message-actions {
+      display:flex!important;align-items:center;gap:8px;margin:7px 0 10px 48px!important;
+      padding:0!important;background:transparent!important;
+    }
+    body.raven-app-mode .message-actions .composer-tool.icon-only {
+      display:grid;place-items:center;width:38px;height:38px;min-height:38px;
+      padding:0!important;border-radius:12px!important;background:transparent!important;
+      border:1px solid transparent!important;color:var(--text-muted)!important;
+    }
+    body.raven-app-mode .message-actions .composer-tool.icon-only:active {
+      background:var(--bg-soft)!important;border-color:var(--border)!important;transform:scale(.94);
+    }
+    body.raven-app-mode .message-actions svg {
+      width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;
+      stroke-linecap:round;stroke-linejoin:round;
+    }
+    body.raven-app-mode .message-actions .success { color:#34d399!important; }
+    body.raven-app-mode .settings-panel select,body.raven-app-mode .settings-panel option,
+    body.raven-app-mode select {
+      font-size:16px!important;font-weight:500!important;line-height:1.35!important;
+      min-height:44px!important;max-width:100%;border-radius:12px!important;
+      background-color:var(--bg-soft)!important;color:var(--text)!important;
+    }
+    body.raven-app-mode .settings-panel select {
+      appearance:none;-webkit-appearance:none;padding:10px 40px 10px 14px!important;
+      border:1px solid var(--border)!important;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239ba6b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+      background-repeat:no-repeat!important;background-position:left 12px center!important;
+    }
+    body.raven-app-mode .settings-panel option { background:#171b25!important;color:#f5f6fb!important; }
+    body.raven-app-mode .typing { display:flex;align-items:center;gap:6px;min-width:52px; }
+    body.raven-app-mode .typing span {
+      width:8px;height:8px;border-radius:50%;background:var(--primary);
+      animation:chatnova-thinking 1.1s infinite ease-in-out!important;
+    }
+    body.raven-app-mode .typing span:nth-child(2){animation-delay:.15s!important}
+    body.raven-app-mode .typing span:nth-child(3){animation-delay:.3s!important}
+    @keyframes chatnova-thinking {0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-7px);opacity:1}}
+    body.raven-app-mode .chat-input-area { padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important; }
+    body.raven-app-mode .chat-input-area .composer-main { min-height:66px;border-radius:22px!important; }
+    body.raven-app-mode .chat-input-area button { flex-shrink:0; }
+    body.raven-app-mode .send-btn.is-generating {
+      display:grid!important;place-items:center;background:var(--primary)!important;
+      color:#fff!important;font-size:0!important;position:relative;
+    }
+    body.raven-app-mode .send-btn.is-generating::after {
+      content:'';width:13px;height:13px;border-radius:3px;background:#fff;
+      animation:chatnova-stop-pulse 1s infinite ease-in-out;
+    }
+    @keyframes chatnova-stop-pulse {0%,100%{transform:scale(.78);opacity:.75}50%{transform:scale(1);opacity:1}}
+    @media(max-width:720px) {
+      body.raven-app-mode .message-actions { margin-inline-start:42px!important; }
+      body.raven-app-mode .message .bubble { max-width:min(82vw,560px); }
+      body.raven-app-mode .logo img { width:42px;height:42px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1409,43 +1474,44 @@
         const copyButton = document.createElement('button');
         copyButton.type = 'button';
         copyButton.className = 'composer-tool';
-        copyButton.textContent = 'نسخ الرد';
+        copyButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
+        copyButton.title = 'نسخ الرد';
         copyButton.setAttribute('aria-label', 'نسخ رد ChatNova');
         copyButton.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(String(text));
-            copyButton.textContent = 'تم النسخ ✓';
-            window.setTimeout(() => { copyButton.textContent = 'نسخ الرد'; }, 1400);
+            copyButton.classList.add('success'); copyButton.title = 'تم النسخ';
+            window.setTimeout(() => { copyButton.classList.remove('success'); copyButton.title = 'نسخ الرد'; }, 1400);
           } catch (error) {
-            copyButton.textContent = 'تعذر النسخ';
+            copyButton.title = 'تعذر النسخ';
             window.setTimeout(() => { copyButton.textContent = 'نسخ الرد'; }, 1600);
           }
         });
         actions.appendChild(copyButton);
         const shareButton = document.createElement('button');
-        shareButton.type = 'button'; shareButton.className = 'composer-tool'; shareButton.textContent = 'مشاركة';
+        shareButton.type = 'button'; shareButton.className = 'composer-tool icon-only'; shareButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'; shareButton.title = 'مشاركة'; shareButton.setAttribute('aria-label','مشاركة الرد');
         shareButton.addEventListener('click', async () => {
           try {
             if (navigator.share) await navigator.share({ title: 'رد من ChatNova', text: String(text) });
-            else { await navigator.clipboard.writeText(String(text)); shareButton.textContent = 'نُسخ للمشاركة ✓'; }
-          } catch (error) { if (error?.name !== 'AbortError') shareButton.textContent = 'تعذرت المشاركة'; }
-          window.setTimeout(() => { shareButton.textContent = 'مشاركة'; }, 1600);
+            else { await navigator.clipboard.writeText(String(text)); shareButton.title = 'نُسخ للمشاركة'; }
+          } catch (error) { if (error?.name !== 'AbortError') shareButton.title = 'تعذرت المشاركة'; }
+          window.setTimeout(() => { shareButton.title = 'مشاركة'; }, 1600);
         });
         actions.appendChild(shareButton);
         const speakButton = document.createElement('button');
-        speakButton.type = 'button'; speakButton.className = 'composer-tool'; speakButton.textContent = 'استمع';
+        speakButton.type = 'button'; speakButton.className = 'composer-tool icon-only'; speakButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg>'; speakButton.title = 'قراءة الرد'; speakButton.setAttribute('aria-label','قراءة الرد صوتياً');
         speakButton.addEventListener('click', () => {
-          if (!('speechSynthesis' in window)) { speakButton.textContent = 'الصوت غير متاح'; return; }
+          if (!('speechSynthesis' in window)) { speakButton.title = 'الصوت غير متاح'; return; }
           if (window.speechSynthesis.speaking) {
             window.speechSynthesis.cancel();
             window.ravenTtsActive = false;
-            speakButton.textContent = 'استمع';
+            speakButton.title = 'قراءة الرد';
             return;
           }
-          speakButton.textContent = 'إيقاف القراءة';
+          speakButton.title = 'إيقاف القراءة';
           const ok = speakRaven(text);
-          if (!ok) speakButton.textContent = 'تعذر التشغيل';
-          const reset = () => { speakButton.textContent = 'استمع'; };
+          if (!ok) speakButton.title = 'تعذر التشغيل';
+          const reset = () => { speakButton.title = 'قراءة الرد'; };
           const utteranceCheck = window.setInterval(() => {
             if (!window.ravenTtsActive && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) { window.clearInterval(utteranceCheck); reset(); }
           }, 500);
@@ -1489,6 +1555,7 @@
       if (t) t.remove();
     }
 
+    let activeChatController = null;
     async function callGroq(userText) {
       // Keep the full local archive, but send only the system prompt and the newest
       // 21 conversation messages to the API. Older saved chats may contain 40.
@@ -1497,7 +1564,9 @@
         .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
         .slice(-21);
       const requestMessages = [...(systemMessage ? [systemMessage] : []), ...recentMessages];
+      activeChatController = new AbortController();
       const res = await fetch(CHAT_ENDPOINT, {
+        signal: activeChatController.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
@@ -1522,7 +1591,13 @@
       if (typeof saveActiveConversation === 'function') saveActiveConversation();
       userInput.value = '';
       if (typeof updateComposerActions === 'function') updateComposerActions();
-      sendBtn.disabled = true;
+      sendBtn.disabled = false;
+      sendBtn.hidden = false;
+      sendBtn.classList.add('is-generating');
+      sendBtn.textContent = '';
+      sendBtn.setAttribute('aria-label','إيقاف التوليد');
+      sendBtn.title = 'إيقاف التوليد';
+      showTyping();
       playSound('send');
       try {
         const reply = await callGroq(text);
@@ -1535,9 +1610,21 @@
         playSound('receive');
       } catch (err) {
         removeTyping();
-        addMessage('⚠️ تعذّر إكمال الطلب: ' + err.message + '\nجرّب مرة ثانية، وإذا استمر الخطأ راجع إعدادات الخادم.', false);
+        if (err?.name === 'AbortError') {
+          addMessage('تم إيقاف التوليد. تگدر تكمل بسؤال جديد من نفس المحادثة.', false);
+        } else {
+          addMessage('⚠️ تعذّر إكمال الطلب: ' + err.message + '\nإذا ظهرت رسالة حدّ الاستخدام، فهذا حد مزوّد الخدمة وليس من التطبيق. جرّب بعد تجدد الحصة أو اربط مزوداً آخر.', false);
+        }
+      } finally {
+        activeChatController = null;
+        sendBtn.classList.remove('is-generating');
+        sendBtn.textContent = '↑';
+        sendBtn.setAttribute('aria-label','إرسال');
+        sendBtn.title = 'إرسال';
+        sendBtn.disabled = false;
+        if (userInput.value.trim()) { sendBtn.hidden = false; voiceBtn.hidden = true; }
+        else { sendBtn.hidden = true; voiceBtn.hidden = false; }
       }
-      sendBtn.disabled = false;
     }
 
 
@@ -1789,7 +1876,7 @@
     let voiceRecordingTimer = null;
 
     async function transcribeVoiceBlob(blob) {
-      if (!blob || blob.size < 1000) throw new Error('التسجيل قصير جداً أو فارغ. جرّب مرة ثانية.');
+      if (!blob || blob.size < 200) throw new Error('التسجيل قصير جداً أو فارغ. جرّب مرة ثانية.');
       if (blob.size > 18 * 1024 * 1024) throw new Error('حجم التسجيل كبير. سجّل مقطعاً أقصر.');
       const form = new FormData();
       const extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : blob.type.includes('wav') ? 'wav' : 'webm';
@@ -1811,7 +1898,7 @@
         return;
       }
 
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      if (!window.Capacitor?.isNativePlatform?.() && (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)) {
         voiceBtn.disabled = true;
         voiceBtn.classList.add('listening');
         try {
@@ -2003,7 +2090,10 @@
       return result;
     };
 
-    sendBtn.addEventListener('click', () => sendMessage());
+    sendBtn.addEventListener('click', () => {
+      if (activeChatController) { activeChatController.abort(); removeTyping(); return; }
+      sendMessage();
+    });
     userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
     document.querySelectorAll('.suggestion').forEach(btn => {
       btn.addEventListener('click', () => { hideSuggestions(); sendMessage(btn.dataset.text); });
