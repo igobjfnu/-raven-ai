@@ -1555,7 +1555,6 @@
       if (t) t.remove();
     }
 
-    let activeChatController = null;
     async function callGroq(userText) {
       // Keep the full local archive, but send only the system prompt and the newest
       // 21 conversation messages to the API. Older saved chats may contain 40.
@@ -1748,7 +1747,14 @@
     }));
     const voiceBtn = document.getElementById('voiceBtn');
     let voiceRecording = false;
-    function updateComposerActions() { const hasText = !!userInput.value.trim(); sendBtn.hidden = !hasText; voiceBtn.hidden = hasText && !voiceRecording; }
+    let activeChatController = null;
+    function updateComposerActions() {
+      const hasText = !!userInput.value.trim();
+      const generating = Boolean(activeChatController);
+      sendBtn.hidden = !hasText && !generating;
+      voiceBtn.hidden = (hasText || generating) && !voiceRecording;
+      if (generating) { sendBtn.classList.add('is-generating'); sendBtn.setAttribute('aria-label','إيقاف التوليد'); }
+    }
     userInput.addEventListener('input', updateComposerActions); updateComposerActions();
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     let voiceCallActive = false;
