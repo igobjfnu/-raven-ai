@@ -1420,7 +1420,7 @@
     ];
     messages = [messages[0], ...restoreChatHistory()];
 
-    function addMessage(text, isUser, imageData = '') {
+    function addMessage(text, isUser, imageData = '', generatedImage = '') {
       const msg = document.createElement('div');
       msg.className = 'message ' + (isUser ? 'user' : 'ai');
       if (isUser) {
@@ -1443,6 +1443,15 @@
         }
       } else {
         msg.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
+        if (generatedImage) {
+          const image = document.createElement('img'); image.className='message-image generated-image';
+          image.src=generatedImage; image.alt='الصورة التي أنشأها ChatNova'; image.loading='lazy';
+          image.style.cssText='display:block;max-width:100%;border-radius:14px;margin-top:10px';
+          msg.querySelector('.bubble').appendChild(image);
+          const link=document.createElement('a'); link.href=generatedImage; link.download='ChatNova-generated-image.png';
+          link.textContent='⬇ حفظ الصورة'; link.style.cssText='display:inline-block;margin-top:8px';
+          msg.querySelector('.bubble').appendChild(link);
+        }
         const codeBlocks = [...String(text).matchAll(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g)];
         if (codeBlocks.length) {
           const downloads = document.createElement('div');
@@ -1539,7 +1548,7 @@
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     }
 
-    restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user', m.image || ''));
+    restoreChatHistory().forEach(m => addMessage(m.content, m.role === 'user', m.image || '', m.generatedImage || ''));
 
     function showTyping() {
       const el = document.createElement('div');
@@ -1573,6 +1582,7 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
       const reply = data.reply || 'ما قدرت أرد، جرب مرة ثانية.';
+      window.ravenLastProvider=data.provider||'ChatNova'; window.ravenLastTask=data.task||'chat'; window.ravenGeneratedImage=data.generatedImage||'';
       messages.push({ role: 'assistant', content: reply });
       if (messages.length > 21) messages = [messages[0], ...messages.slice(-20)];
       saveChatHistory();
@@ -1601,7 +1611,8 @@
       try {
         const reply = await callGroq(text);
         removeTyping();
-        addMessage(reply, false);
+        addMessage(reply, false, '', window.ravenGeneratedImage || '');
+        if(window.ravenGeneratedImage){messages.push({role:'assistant',content:reply,generatedImage:window.ravenGeneratedImage});window.ravenGeneratedImage='';}
         window.ravenLastReply = reply;
         if (voiceCallActive || localStorage.getItem('raven_auto_speak') === 'on') speakRaven(reply);
         saveChatHistory();
