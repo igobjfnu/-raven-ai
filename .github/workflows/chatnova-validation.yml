@@ -34,22 +34,21 @@ jobs:
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
           let checked = 0;
           for (let i = 0; i < scripts.length; i++) {
             const attrs = scripts[i][1] || '';
             const type = (attrs.match(/type=["']([^"']+)["']/i) || [])[1]?.toLowerCase() || '';
             const code = scripts[i][2] || '';
-            // Import maps and JSON data blocks are not JavaScript programs.
             if (type === 'importmap' || type === 'application/json' || type === 'application/ld+json') continue;
             if (type && type !== 'module' && type !== 'text/javascript' && type !== 'application/javascript') continue;
             if (!code.trim()) continue;
             const ext = type === 'module' ? 'mjs' : 'js';
-            const file = `/tmp/chatnova-inline-${i}.${ext}`;
+            const file = '/tmp/chatnova-inline-' + i + '.' + ext;
             fs.writeFileSync(file, code);
             execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
             checked++;
           }
           if (!checked) throw new Error('No executable inline JavaScript scripts were checked.');
-          console.log(`Checked ${checked} executable inline script(s).`);
+          console.log('Checked ' + checked + ' executable inline script(s).');
           NODE
