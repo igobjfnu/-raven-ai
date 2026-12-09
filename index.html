@@ -1408,10 +1408,17 @@
     }
 
     async function callGroq(userText) {
+      // Keep the full local archive, but send only the system prompt and the newest
+      // 21 conversation messages to the API. Older saved chats may contain 40.
+      const systemMessage = messages.find(m => m && m.role === 'system' && typeof m.content === 'string');
+      const recentMessages = messages
+        .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string')
+        .slice(-21);
+      const requestMessages = [...(systemMessage ? [systemMessage] : []), ...recentMessages];
       const res = await fetch(CHAT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
+        body: JSON.stringify({ model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
