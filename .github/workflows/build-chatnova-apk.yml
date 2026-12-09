@@ -39,6 +39,9 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          cp chatnova-symbol.svg www/chatnova-symbol.svg
+          cp raven-mark.svg www/raven-mark.svg
+          cp manifest.webmanifest www/manifest.webmanifest
 
       - name: Generate Android project
         run: npx cap add android
