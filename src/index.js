@@ -109,10 +109,65 @@ async function handleChat(request, env) {
   }
 }
 
+
+async function handleTranscription(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const apiKey = env.GROQ_API_KEY?.trim();
+  if (!apiKey) return json({ error: "لم يتم إعداد مفتاح خدمة الذكاء الاصطناعي في Cloudflare." }, 503);
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 20 * 1024 * 1024) return json({ error: "التسجيل أكبر من الحد المسموح. سجّل مقطعاً أقصر." }, 413);
+
+  let form;
+  try { form = await request.formData(); }
+  catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
+  const audio = form.get("file");
+  if (!(audio instanceof File) || audio.size < 1000) return json({ error: "التسجيل فارغ أو غير صالح. سجّل صوتك مرة ثانية." }, 400);
+  if (audio.size > 18 * 1024 * 1024) return json({ error: "حجم التسجيل كبير. سجّل مقطعاً أقصر." }, 413);
+  const allowedTypes = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/x-wav", "audio/mp3"];
+  if (audio.type && !allowedTypes.some(type => audio.type.toLowerCase().startsWith(type))) {
+    return json({ error: "صيغة التسجيل غير مدعومة على هذا الجهاز." }, 415);
+  }
+
+  const upstreamForm = new FormData();
+  const extension = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : audio.type.includes("wav") ? "wav" : audio.type.includes("mpeg") || audio.type.includes("mp3") ? "mp3" : "webm";
+  upstreamForm.append("file", audio, "chatnova-recording." + extension);
+  upstreamForm.append("model", "whisper-large-v3-turbo");
+  upstreamForm.append("language", "ar");
+  upstreamForm.append("response_format", "json");
+  upstreamForm.append("temperature", "0");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45_000);
+  let upstream;
+  try {
+    upstream = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: upstreamForm,
+      signal: controller.signal
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") return json({ error: "تأخر تحويل التسجيل إلى نص. جرّب مقطعاً أقصر." }, 504);
+    return json({ error: "تعذر الاتصال بخدمة تحويل الصوت إلى نص." }, 502);
+  } finally { clearTimeout(timeout); }
+
+  const result = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    if (upstream.status === 401) return json({ error: "مفتاح خدمة الصوت غير صالح. راجع إعدادات Cloudflare." }, 401);
+    if (upstream.status === 429) return json({ error: "وصلت خدمة تحويل الصوت إلى حد الطلبات مؤقتاً. انتظر قليلاً." }, 429);
+    return json({ error: result?.error?.message || "تعذر تحويل التسجيل إلى نص." }, upstream.status);
+  }
+  const transcript = typeof result?.text === "string" ? result.text.trim() : "";
+  if (!transcript) return json({ error: "ما التقطت كلاماً واضحاً من التسجيل." }, 422);
+  return json({ text: transcript, model: "whisper-large-v3-turbo" });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/chat") return handleChat(request, env);
+    if (url.pathname === "/api/transcribe") return handleTranscription(request, env);
     return env.ASSETS.fetch(request);
   }
 };
