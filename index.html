@@ -1028,10 +1028,18 @@
 
   <button class="back-top" id="backTop">↑</button>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "@capacitor/core": "https://esm.sh/@capacitor/core@7.4.3"
+      }
+    }
+  </script>
   <script type="module">
-    // Native Android speech recognition for Capacitor WebView.
-    window.ravenSpeechPluginPromise = import('https://esm.sh/@capacitor-community/speech-recognition@7.0.1')
-      .then(module => module.SpeechRecognition)
+    // Keep the speech plugin on the same Capacitor core module instead of
+    // bundling a second copy of the native bridge inside the CDN response.
+    window.ravenSpeechPluginPromise = import('https://esm.sh/@capacitor-community/speech-recognition@7.0.1?external=@capacitor/core')
+      .then(module => module.SpeechRecognition || null)
       .catch(error => { console.warn('Native speech plugin unavailable:', error); return null; });
   </script>
   <script>
