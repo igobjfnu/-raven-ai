@@ -46,7 +46,7 @@ function classifyTask(text, imageData) {
 function providerOrder(task, mode) {
   if (mode === "gemini") return ["gemini"];
   if (mode === "groq") return ["groq"];
-  const preferred = ["writing", "image"].includes(task) ? "gemini" : "groq";
+  const preferred = ["writing", "image", "creative", "analysis"].includes(task) ? "gemini" : "groq";
   return [preferred, preferred === "gemini" ? "groq" : "gemini"];
 }
 
@@ -170,7 +170,7 @@ async function handleChat(request, env) {
     }
     const task = classifyTask(lastUserText, imageData);
     const mode = ["auto", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
-    if (task === "image") return generateGeminiImage(lastUserText, env);
+    if (task === "image") {\n      if (mode === "groq") return json({ error: "توليد الصور متاح عبر Gemini فقط. غيّر الاختيار إلى Gemini أو تلقائي." }, 400);\n      return generateGeminiImage(lastUserText, env);\n    }
     const order = providerOrder(task, mode);
     let lastError;
     for (let index = 0; index < order.length; index++) {
