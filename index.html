@@ -576,6 +576,10 @@
 
 
     .settings-panel { overflow-y:auto; max-height:100dvh; }
+    #appearancePanel { z-index:151; }
+    .settings-panel h3 { margin-bottom:.65rem; }
+    .settings-panel .hint { color:var(--text-muted);font-size:.84rem; }
+    .settings-panel .settings-section-title { margin:1.1rem 0 .65rem; }
     .suggestions { transition:opacity .35s ease, transform .35s ease; }
     .chat-menu-btn { border:1px solid var(--border);background:var(--bg-card);color:var(--text);border-radius:11px;width:40px;height:40px;cursor:pointer;font-size:1.15rem; }
     .message .bubble { animation-duration:var(--raven-motion-duration, .45s); }
@@ -831,10 +835,6 @@
   <div class="settings-panel" id="settingsPanel">
     <h3>⚙️ إعدادات ChatNova</h3>
     <p class="hint" style="margin-bottom:1.2rem">الاتصال بالذكاء الاصطناعي يتم عبر خادم ChatNova بشكل آمن. تگدر تغيّر الموديل والصوت من هنا.</p>
-    <h4 class="settings-section-title">🌓 المظهر والخلفية</h4>
-    <div class="form-group"><label for="themeModeSelect">نمط الألوان</label><select id="themeModeSelect" class="settings-select"><option value="light">شمسي / فاتح</option><option value="dim">داكن هادئ</option><option value="dark">ليلي</option><option value="black">أسود OLED</option></select></div>
-    <div class="form-group"><label for="backgroundSelect">خلفية التطبيق</label><select id="backgroundSelect" class="settings-select"><option value="glow">توهج متدرج</option><option value="plain">سادة</option><option value="grid">شبكة تقنية</option><option value="stars">نجوم هادئة</option></select></div>
-    <div class="form-group"><label for="accentSelect">اللون الأساسي</label><select id="accentSelect" class="settings-select"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
     <h4 class="settings-section-title">🧠 الذكاء الاصطناعي</h4>
     <div class="form-group">
       <label>الموديل</label>
@@ -851,13 +851,24 @@
       </label>
     </div>
     <button class="btn btn-primary" id="saveSettings" style="width:100%;justify-content:center">حفظ الإعدادات</button>
-<div class="form-group"><label for="motionSelect">حركة الواجهة (100 نمط)</label><select id="motionSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"></select></div>
-    <div class="form-group"><label for="fontScale">حجم النص</label><input id="fontScale" type="range" min="90" max="120" value="100" style="width:100%" /></div>
-    <div class="form-group"><label><input id="typingAnimationToggle" type="checkbox" checked /> تأثير الكتابة التدريجي</label></div>
     <h4 class="settings-section-title">🎙️ الصوت والمحادثة</h4>
     <div class="form-group"><label for="voiceSelect">الصوت المفضل</label><select id="voiceSelect" class="settings-select"><option value="">الصوت الافتراضي</option></select></div>
     <div class="form-group"><label><input id="autoSpeakToggle" type="checkbox" /> قراءة الردود بصوت تلقائياً</label></div>
     <button class="btn btn-ghost" id="closeSettings" style="width:100%;justify-content:center;margin-top:0.6rem">إغلاق</button>
+  </div>
+  <div class="settings-panel" id="appearancePanel" aria-label="إعدادات المظهر">
+    <h3>🎨 المظهر والتخصيص</h3>
+    <p class="hint" style="margin-bottom:1.2rem">خصص ألوان ChatNova وخلفيته وحركاته. التغييرات تظهر مباشرة وتحفظ على هذا الجهاز.</p>
+    <h4 class="settings-section-title">🌓 المظهر والخلفية</h4>
+    <div class="form-group"><label for="themeModeSelect">نمط الألوان</label><select id="themeModeSelect" class="settings-select"><option value="light">شمسي / فاتح</option><option value="dim">داكن هادئ</option><option value="dark">ليلي</option><option value="black">أسود OLED</option></select></div>
+    <div class="form-group"><label for="backgroundSelect">خلفية التطبيق</label><select id="backgroundSelect" class="settings-select"><option value="glow">توهج متدرج</option><option value="plain">سادة</option><option value="grid">شبكة تقنية</option><option value="stars">نجوم هادئة</option></select></div>
+    <div class="form-group"><label for="accentSelect">اللون الأساسي</label><select id="accentSelect" class="settings-select"><option value="violet">بنفسجي</option><option value="blue">أزرق</option><option value="teal">تركوازي</option><option value="rose">وردي</option><option value="amber">ذهبي</option><option value="green">أخضر</option></select></div>
+<div class="form-group"><label for="motionSelect">حركة الواجهة (100 نمط)</label><select id="motionSelect" style="width:100%;padding:.7rem;border-radius:10px;background:var(--input-bg);color:var(--text);border:1px solid var(--border)"></select></div>
+    <div class="form-group"><label for="fontScale">حجم النص</label><input id="fontScale" type="range" min="90" max="120" value="100" style="width:100%" /></div>
+    <div class="form-group"><label><input id="typingAnimationToggle" type="checkbox" checked /> تأثير الكتابة التدريجي</label></div>
+
+    <button class="btn btn-primary" id="saveAppearance" style="width:100%;justify-content:center">حفظ المظهر</button>
+    <button class="btn btn-ghost" id="closeAppearance" style="width:100%;justify-content:center;margin-top:.6rem">إغلاق</button>
   </div>
 
   <header id="header">
@@ -1095,42 +1106,55 @@
     // ========== Settings ==========
     const settingsPanel = document.getElementById('settingsPanel');
     const overlaySettings = document.getElementById('overlaySettings');
+    const appearancePanel = document.getElementById('appearancePanel');
     function openSettings() {
       document.getElementById('modelSelect').value = model;
       document.getElementById('soundToggle').checked = soundOn;
-      motionSelect.value = localStorage.getItem('raven_motion') || 'slide-5';
-      accentSelect.value = localStorage.getItem('raven_accent') || 'violet';
-      fontScale.value = localStorage.getItem('raven_font_scale') || '100';
-      themeModeSelect.value = localStorage.getItem('raven_theme') || 'dark';
-      backgroundSelect.value = localStorage.getItem('raven_background') || 'glow';
       document.getElementById('voiceSelect').value = localStorage.getItem('raven_voice') || '';
       document.getElementById('autoSpeakToggle').checked = localStorage.getItem('raven_auto_speak') === 'on';
       settingsPanel.classList.add('open');
+      appearancePanel.classList.remove('open');
+      overlaySettings.classList.add('show');
+    }
+    function openAppearance() {
+      themeModeSelect.value = localStorage.getItem('raven_theme') || 'dark';
+      backgroundSelect.value = localStorage.getItem('raven_background') || 'glow';
+      accentSelect.value = localStorage.getItem('raven_accent') || 'violet';
+      motionSelect.value = localStorage.getItem('raven_motion') || 'slide-5';
+      fontScale.value = localStorage.getItem('raven_font_scale') || '100';
+      typingAnimationToggle.checked = localStorage.getItem('raven_typing_animation') !== 'off';
+      settingsPanel.classList.remove('open');
+      appearancePanel.classList.add('open');
       overlaySettings.classList.add('show');
     }
     function closeSettings() {
       settingsPanel.classList.remove('open');
+      appearancePanel.classList.remove('open');
       overlaySettings.classList.remove('show');
     }
     document.getElementById('closeSettings').addEventListener('click', closeSettings);
+    document.getElementById('closeAppearance').addEventListener('click', closeSettings);
     overlaySettings.addEventListener('click', closeSettings);
-
     document.getElementById('saveSettings').addEventListener('click', () => {
       model = document.getElementById('modelSelect').value;
-      applyThemeMode(themeModeSelect.value);
-      applyBackground(backgroundSelect.value);
       localStorage.setItem('raven_voice', document.getElementById('voiceSelect').value);
       localStorage.setItem('raven_auto_speak', document.getElementById('autoSpeakToggle').checked ? 'on' : 'off');
       soundOn = document.getElementById('soundToggle').checked;
       localStorage.setItem('raven_model', model);
       localStorage.setItem('raven_sound', soundOn ? 'on' : 'off');
       updateApiStatus();
+      closeSettings();
+      playSound('click');
+    });
+    document.getElementById('saveAppearance').addEventListener('click', () => {
+      applyThemeMode(themeModeSelect.value);
+      applyBackground(backgroundSelect.value);
       applyMotion(motionSelect.value);
       applyAccent(accentSelect.value);
       applyFontScale(fontScale.value);
+      localStorage.setItem('raven_typing_animation', typingAnimationToggle.checked ? 'on' : 'off');
       closeSettings();
       playSound('click');
-      addMessage('تم حفظ إعدادات ChatNova ✓', false);
     });
 
     // ========== Auth ==========
@@ -1321,6 +1345,31 @@
           }
         });
         actions.appendChild(copyButton);
+        const shareButton = document.createElement('button');
+        shareButton.type = 'button'; shareButton.className = 'composer-tool'; shareButton.textContent = 'مشاركة';
+        shareButton.addEventListener('click', async () => {
+          try {
+            if (navigator.share) await navigator.share({ title: 'رد من ChatNova', text: String(text) });
+            else { await navigator.clipboard.writeText(String(text)); shareButton.textContent = 'نُسخ للمشاركة ✓'; }
+          } catch (error) { if (error?.name !== 'AbortError') shareButton.textContent = 'تعذرت المشاركة'; }
+          window.setTimeout(() => { shareButton.textContent = 'مشاركة'; }, 1600);
+        });
+        actions.appendChild(shareButton);
+        const speakButton = document.createElement('button');
+        speakButton.type = 'button'; speakButton.className = 'composer-tool'; speakButton.textContent = 'استمع';
+        speakButton.addEventListener('click', () => {
+          if (!('speechSynthesis' in window)) { speakButton.textContent = 'الصوت غير مدعوم'; return; }
+          if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); speakButton.textContent = 'استمع'; return; }
+          const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 5000));
+          utterance.lang = /[\\u0600-\\u06FF]/.test(String(text)) ? 'ar' : 'en-US';
+          const selected = localStorage.getItem('raven_voice') || '';
+          const voice = window.speechSynthesis.getVoices().find(item => item.name === selected);
+          if (voice) utterance.voice = voice;
+          utterance.onend = utterance.onerror = () => { speakButton.textContent = 'استمع'; };
+          window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+          speakButton.textContent = 'إيقاف القراءة';
+        });
+        actions.appendChild(speakButton);
         msg.appendChild(actions);
       }
       chatBody.appendChild(msg);
@@ -1705,7 +1754,7 @@
       if (currentUser) alert('الحساب الحالي: ' + (currentUser.name || currentUser.email));
       else document.getElementById('loginBtn').click();
     });
-    document.getElementById('sidebarThemeBtn').addEventListener('click',() => { closeSidebar(); openSettings(); });
+    document.getElementById('sidebarThemeBtn').addEventListener('click',() => { closeSidebar(); openAppearance(); });
     renderConversationList();
     // 100 choices = 10 motion families multiplied by 10 speed levels.
     const motionFamilies = ['slide','zoom','bounce','fade','flip','blur','glow','pop','rise','swing'];

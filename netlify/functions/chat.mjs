@@ -26,6 +26,27 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   }
 });
 
+const MAX_MESSAGES = 22;
+const MAX_MESSAGE_LENGTH = 12000;
+const MAX_IMAGE_LENGTH = 4_500_000;
+const REQUEST_TIMEOUT_MS = 45_000;
+
+function validateMessages(input) {
+  if (!Array.isArray(input) || input.length < 1 || input.length > MAX_MESSAGES) {
+    throw new Error("عدد رسائل المحادثة غير صالح. ابدأ محادثة جديدة إذا كانت طويلة جداً.");
+  }
+
+  return input.map((message) => {
+    if (!message || !["system", "user", "assistant"].includes(message.role)) {
+      throw new Error("تحتوي المحادثة على رسالة غير صالحة.");
+    }
+    if (typeof message.content !== "string" || message.content.length > MAX_MESSAGE_LENGTH) {
+      throw new Error("إحدى الرسائل فارغة أو طويلة جداً.");
+    }
+    return { role: message.role, content: message.content };
+  });
+}
+
 export default async (request) => {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -33,16 +54,23 @@ export default async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const apiKey = process.env.GROQ_API_KEY?.trim();
-  if (!apiKey) return json({ error: "لم يتم إعداد GROQ_API_KEY في إعدادات Netlify." }, 503);
+  if (!apiKey) return json({ error: "لم يتم إعداد GROQ_API_KEY في إعدادات الاستضافة." }, 503);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "تعذر قراءة الطلب. حدّث الصفحة وحاول مرة ثانية." }, 400);
+  }
 
   try {
-    const body = await request.json();
     let model = ALLOWED_MODELS.has(body.model) ? body.model : DEFAULT_MODEL;
     const wantsSearch = body.webSearch === true;
     const imageData = typeof body.imageData === "string" ? body.imageData : "";
+    const messages = validateMessages(body.messages);
 
     if (imageData) {
-      if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > 4_500_000) {
+      if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > MAX_IMAGE_LENGTH) {
         return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
       }
       model = "qwen/qwen3.8-27b";
@@ -50,26 +78,17 @@ export default async (request) => {
       model = DEFAULT_MODEL;
     }
 
-    if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 22) {
-      return json({ error: "صيغة المحادثة غير صالحة." }, 400);
-    }
-
-    const messages = body.messages.map((m) => {
-      if (!m || !["system", "user", "assistant"].includes(m.role)) {
-        throw new Error("رسالة غير صالحة.");
-      }
-      if (typeof m.content !== "string" || m.content.length > 12000) {
-        throw new Error("الرسالة غير صالحة أو طويلة جداً.");
-      }
-      return { role: m.role, content: m.content };
-    });
-
     if (imageData) {
       let lastUser = -1;
       for (let i = messages.length - 1; i >= 0; i--) {
-        if (messages[i].role === "user") { lastUser = i; break; }
+        if (messages[i].role === "user") {
+          lastUser = i;
+          break;
+        }
       }
-      if (lastUser < 0) return json({ error: "أرسل سؤالاً مع الصورة حتى أتمكن من تحليلها." }, 400);
+      if (lastUser < 0) {
+        return json({ error: "أرسل سؤالاً مع الصورة حتى أتمكن من تحليلها." }, 400);
+      }
       messages[lastUser] = {
         role: "user",
         content: [
@@ -91,25 +110,43 @@ export default async (request) => {
     }
     if (wantsSearch && SEARCH_MODELS.has(model)) {
       payload.tools = [{ type: "browser_search" }];
-      payload.tool_choice = "required";
+      // Let the model decide whether a search tool call is needed.
+      // Requiring a tool call on every prompt can turn ordinary questions into API errors.
+      payload.tool_choice = "auto";
     }
 
-    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`
-      },
-      body: JSON.stringify(payload)
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let upstream;
+    try {
+      upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        return json({ error: "تأخر مزود الذكاء الاصطناعي أكثر من اللازم. حاول مرة ثانية." }, 504);
+      }
+      return json({ error: "تعذر الاتصال بمزود الذكاء الاصطناعي. تحقق من اتصال الخادم وحاول مجدداً." }, 502);
+    } finally {
+      clearTimeout(timeout);
+    }
 
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       if (upstream.status === 401) {
-        return json({ error: "رفض مزود Groq مفتاح API (401). المفتاح GROQ_API_KEY في إعدادات Netlify غير صالح أو تم إلغاؤه. حدّث المفتاح في Netlify ثم أعد النشر." }, 401);
+        return json({ error: "مفتاح GROQ_API_KEY غير صالح أو تم إلغاؤه. حدّث المفتاح في إعدادات الاستضافة." }, 401);
+      }
+      if (upstream.status === 429) {
+        return json({ error: "وصلت الخدمة إلى حد الطلبات مؤقتاً. انتظر قليلاً ثم حاول مجدداً." }, 429);
       }
       const message = result?.error?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي.";
-      return json({ error: message }, upstream.status);
+      return json({ error: message }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502);
     }
 
     const reply = result?.choices?.[0]?.message?.content;
@@ -124,6 +161,6 @@ export default async (request) => {
       usedVision: Boolean(imageData)
     });
   } catch (error) {
-    return json({ error: error.message || "حدث خطأ داخلي." }, 400);
+    return json({ error: error.message || "حدث خطأ أثناء معالجة الطلب." }, 400);
   }
 };
