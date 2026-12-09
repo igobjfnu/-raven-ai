@@ -1,13 +1,238 @@
-const MODELS={groq:"openai/gpt-oss-120b",claude:"claude-3-7-sonnet-latest",gemini:"gemini-2.5-pro",openai:"gpt-4.1",grok:"grok-3"};
-const C={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"};
-const j=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{...C,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
-const key=(p,e)=>({groq:e.GROQ_API_KEY,claude:e.ANTHROPIC_API_KEY,gemini:e.GEMINI_API_KEY,openai:e.OPENAI_API_KEY,grok:e.XAI_API_KEY})[p]?.trim()||"";
-function msgs(a){if(!Array.isArray(a)||!a.length)throw Error("لم تصل رسائل المحادثة بشكل صحيح.");const x=a.filter(m=>m&&["system","user","assistant"].includes(m.role)&&typeof m.content==="string"&&m.content.length<=12000),s=x.find(m=>m.role==="system");return [...(s?[s]:[]),...x.filter(m=>m.role!=="system").slice(-(s?21:22))].map(m=>({role:m.role,content:m.content}))}
-function task(t,img,b){if(img)return"vision";if(/((اريد|أريد|سوي|سويلي|اعمل|أنشئ|انشئ|صمم|صمّم|ولد|ولّد|ارسم|generate|create|make).{0,30}(شعار|صورة|بوستر|خلفية|logo|image|poster|wallpaper)|(شعار|صورة|بوستر|خلفية|logo|image|poster|wallpaper).{0,20}(صمم|ارسم|انشئ|أنشئ|سوي|ولد))/i.test(t))return"image";if(/(برمج|كود|برنامج|تطبيق|موقع|debug|refactor|write code|software engineer|coding)/i.test(t))return"coding";if(/(مقال|موضوع تعبير|اكتب تقرير|تقرير عن|essay|article|blog post|research paper)/i.test(t))return"writing";if(b?.webSearch||/(ابحث|آخر الأخبار|اخر الاخبار|مصادر حديثة|latest|search the web|current news)/i.test(t))return"research";if(/(افكار|أفكار|عصف ذهني|ابتكر|اقتراحات ابداعية|brainstorm|creative ideas)/i.test(t))return"creative";if(/(حلل|حلّل|قارن|خطة استراتيجية|تحليل مفصل|analyze|compare|strategy)/i.test(t))return"analysis";return"chat"}
-const order=t=>{const p={coding:"claude",writing:"gemini",image:"openai",research:"groq",creative:"grok",analysis:"openai",vision:"groq",chat:"groq"}[t]||"groq";return [...new Set([p,"groq","openai","claude","gemini","grok"])]};
-function model(p,e){return e[{groq:"GROQ_MODEL",claude:"CLAUDE_MODEL",gemini:"GEMINI_MODEL",openai:"OPENAI_MODEL",grok:"XAI_MODEL"}[p]]?.trim()||MODELS[p]}
-async function call(p,m,e,search=false){const k=key(p,e),mo=model(p,e);if(!k)throw Error("missing");let u,h,b;if(p==="claude"){u="https://api.anthropic.com/v1/messages";h={"Content-Type":"application/json","x-api-key":k,"anthropic-version":"2023-06-01"};b={model:mo,max_tokens:3000,system:m.find(x=>x.role==="system")?.content||"",messages:m.filter(x=>x.role!=="system")}}else if(p==="gemini"){u="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(mo)+":generateContent";h={"Content-Type":"application/json","x-goog-api-key":k};b={contents:m.filter(x=>x.role!=="system").map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.content}]})),generationConfig:{maxOutputTokens:3000}};const sys=m.find(x=>x.role==="system")?.content;if(sys)b.systemInstruction={parts:[{text:sys}]}}else{u=p==="groq"?"https://api.groq.com/openai/v1/chat/completions":p==="grok"?"https://api.x.ai/v1/chat/completions":"https://api.openai.com/v1/chat/completions";h={"Content-Type":"application/json",Authorization:"Bearer "+k};b={model:mo,messages:m,temperature:.6,max_tokens:3000};if(p==="groq"&&search){b.tools=[{type:"browser_search"}];b.tool_choice="auto"}}const c=new AbortController(),tm=setTimeout(()=>c.abort(),45000);try{const r=await fetch(u,{method:"POST",headers:h,body:JSON.stringify(b),signal:c.signal}),d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(d.error?.message||"Provider error "+r.status);e.status=r.status;throw e}const text=p==="claude"?(d.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n"):p==="gemini"?(d.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("\n"):d.choices?.[0]?.message?.content;if(!text?.trim())throw Error("النموذج لم يرجع نصاً صالحاً.");return{reply:text,provider:p,model:d.model||mo}}finally{clearTimeout(tm)}}
-async function imageGen(e,prompt){const k=key("openai",e);if(!k)return j({error:"توليد الصور يحتاج OPENAI_API_KEY. أضفه في Cloudflare Secrets."},503);const c=new AbortController(),tm=setTimeout(()=>c.abort(),90000);try{const r=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+k},body:JSON.stringify({model:e.OPENAI_IMAGE_MODEL?.trim()||"gpt-image-2.5-flare",prompt,size:"1024x1024",quality:"medium",output_format:"png"}),signal:c.signal}),d=await r.json().catch(()=>({}));if(!r.ok)return j({error:d.error?.message||"فشل توليد الصورة."},r.status);const b=d.data?.[0]?.b64_json;if(!b)return j({error:"لم تصل بيانات صورة صالحة."},502);return j({reply:"تم إنشاء الصورة. تگدر تحفظها من زر الحفظ أسفلها.",generatedImage:"data:image/png;base64,"+b,provider:"OpenAI Images",model:e.OPENAI_IMAGE_MODEL?.trim()||"gpt-image-2.5-flare",task:"image"})}catch{return j({error:"انتهى وقت توليد الصورة أو تعذر الاتصال."},504)}finally{clearTimeout(tm)}}
-async function chat(req,e){if(req.method==="OPTIONS")return new Response(null,{status:204,headers:C});if(req.method!=="POST")return j({error:"Method not allowed"},405);let b;try{b=await req.json()}catch{return j({error:"تعذر قراءة الطلب."},400)}try{const raw=b.messages||[],t=[...raw].reverse().find(x=>x?.role==="user"&&typeof x.content==="string")?.content||"",img=typeof b.imageData==="string"?b.imageData:"",m=msgs(raw),taskName=task(t,img,b);if(img&&(!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(img)||img.length>4500000))return j({error:"الصورة غير صالحة أو حجمها كبير."},400);if(taskName==="image")return imageGen(e,t);if(img){const k=key("groq",e);if(!k)return j({error:"تحليل الصور يحتاج GROQ_API_KEY."},503);const i=m.findLastIndex(x=>x.role==="user");m[i]={role:"user",content:[{type:"text",text:m[i].content},{type:"image_url",image_url:{url:img}}]};const mo=e.GROQ_VISION_MODEL||"meta-llama/llama-4-scout-17b-16e-instruct",r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+k},body:JSON.stringify({model:mo,messages:m,max_completion_tokens:2048})}),d=await r.json().catch(()=>({}));if(!r.ok)return j({error:d.error?.message||"تعذر تحليل الصورة."},r.status);return j({reply:d.choices?.[0]?.message?.content||"لم يصل تحليل صالح.",provider:"Groq Vision",model:d.model||mo,task:"vision"})}if(taskName==="research")m.splice(m.findIndex(x=>x.role==="system")+1,0,{role:"system",content:"استخدم أداة البحث على الويب فعلياً للحصول على معلومات حديثة، ولا تخمّن. اذكر المصادر والتواريخ عندما تتوفر."});const seq=order(taskName),available=seq.filter(p=>key(p,e));if(!available.length)return j({error:"أضف مفتاح API واحداً على الأقل في Cloudflare Secrets."},503);let err;for(const p of available){try{return j({...await call(p,m,e,taskName==="research"||b.webSearch===true),task:taskName,fallback:p!==seq[0]})}catch(x){err=x;if(x.status&&![429,500,502,503,504].includes(x.status))break}}return j({error:err?.message||"تعذر الوصول إلى مزودي الذكاء الاصطناعي."},err?.status||502)}catch(x){return j({error:x.message||"حدث خطأ داخلي."},400)}}
-async function transcribe(req,e){if(req.method==="OPTIONS")return new Response(null,{status:204,headers:C});if(req.method!=="POST")return j({error:"Method not allowed"},405);const k=e.GROQ_API_KEY?.trim();if(!k)return j({error:"لم يتم إعداد مفتاح الصوت في Cloudflare."},503);let f;try{f=await req.formData()}catch{return j({error:"تعذر قراءة التسجيل."},400)}const a=f.get("file");if(!(a instanceof File)||a.size<200||a.size>18*1024*1024)return j({error:"التسجيل فارغ أو حجمه كبير."},413);const q=new FormData();q.append("file",a,"chatnova.webm");q.append("model","whisper-large-v3-turbo");q.append("language","ar");q.append("response_format","json");const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+k},body:q}),d=await r.json().catch(()=>({}));if(!r.ok)return j({error:d.error?.message||"تعذر تحويل الصوت."},r.status);return j({text:(d.text||"").trim(),model:"whisper-large-v3-turbo"})}
-export default{async fetch(req,env){const u=new URL(req.url);if(u.pathname==="/api/chat")return chat(req,env);if(u.pathname==="/api/transcribe")return transcribe(req,env);return env.ASSETS.fetch(req)}};
+const MODELS = {
+  groq: "openai/gpt-oss-120b",
+  gemini: "gemini-3.8-flash",
+  geminiImage: "gemini-3.1-flash-image",
+  groqVision: "meta-llama/llama-4-scout-17b-16e-instruct"
+};
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Vary": "Origin"
+};
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+const apiKey = (provider, env) => {
+  const name = provider === "gemini" ? "GEMINI_API_KEY" : "GROQ_API_KEY";
+  return env[name]?.trim() || "";
+};
+const modelFor = (provider, env) => provider === "gemini"
+  ? (env.GEMINI_MODEL?.trim() || MODELS.gemini)
+  : (env.GROQ_MODEL?.trim() || MODELS.groq);
+
+function normalizeMessages(input) {
+  if (!Array.isArray(input) || !input.length) throw new Error("لم تصل رسائل المحادثة بشكل صحيح.");
+  const valid = input.filter(m => m && ["system", "user", "assistant"].includes(m.role) &&
+    typeof m.content === "string" && m.content.length <= 12000);
+  if (!valid.length) throw new Error("ماكو رسائل نصية صالحة لإرسالها.");
+  const system = valid.find(m => m.role === "system");
+  const recent = valid.filter(m => m.role !== "system").slice(-(system ? 21 : 22));
+  return [...(system ? [system] : []), ...recent].map(m => ({ role: m.role, content: m.content }));
+}
+
+function classifyTask(text, imageData) {
+  if (imageData) return "vision";
+  if (/((اريد|أريد|سوي|سويلي|اعمل|أنشئ|انشئ|صمم|صمّم|ولد|ولّد|ارسم|generate|create|make).{0,35}(شعار|صورة|بوستر|خلفية|logo|image|poster|wallpaper)|(شعار|صورة|بوستر|خلفية|logo|image|poster|wallpaper).{0,25}(صمم|ارسم|انشئ|أنشئ|سوي|ولد))/i.test(text)) return "image";
+  if (/(برمج|كود|برنامج|تطبيق|موقع|debug|refactor|write code|software engineer|coding)/i.test(text)) return "coding";
+  if (/(مقال|موضوع تعبير|اكتب تقرير|تقرير عن|essay|article|blog post|research paper)/i.test(text)) return "writing";
+  if (/(ابحث|آخر الأخبار|اخر الاخبار|مصادر حديثة|latest|search the web|current news)/i.test(text)) return "research";
+  if (/(افكار|أفكار|عصف ذهني|ابتكر|اقتراحات ابداعية|brainstorm|creative ideas)/i.test(text)) return "creative";
+  if (/(حلل|حلّل|قارن|خطة استراتيجية|تحليل مفصل|analyze|compare|strategy)/i.test(text)) return "analysis";
+  return "chat";
+}
+
+function providerOrder(task, mode) {
+  if (mode === "gemini") return ["gemini"];
+  if (mode === "groq") return ["groq"];
+  const preferred = ["writing", "image"].includes(task) ? "gemini" : "groq";
+  return [preferred, preferred === "gemini" ? "groq" : "gemini"];
+}
+
+async function fetchWithTimeout(url, options, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGemini(messages, env, imageData = "") {
+  const key = apiKey("gemini", env);
+  if (!key) throw new Error("مفتاح Gemini غير موجود. أضف GEMINI_API_KEY في Cloudflare Secrets.");
+  const model = imageData ? (env.GEMINI_VISION_MODEL?.trim() || MODELS.gemini) : modelFor("gemini", env);
+  const system = messages.find(m => m.role === "system")?.content;
+  const history = messages.filter(m => m.role !== "system");
+  const contents = history.map((m, index) => {
+    const isLast = index === history.length - 1;
+    const parts = [{ text: m.content }];
+    if (isLast && imageData) {
+      const match = imageData.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([\s\S]+)$/i);
+      if (!match) throw new Error("صيغة الصورة غير مدعومة.");
+      parts.push({ inlineData: { mimeType: match[1].replace("image/jpg", "image/jpeg"), data: match[2] } });
+    }
+    return { role: m.role === "assistant" ? "model" : "user", parts };
+  });
+  const payload = {
+    contents,
+    generationConfig: { temperature: 0.6, maxOutputTokens: 4096 }
+  };
+  if (system) payload.systemInstruction = { parts: [{ text: system }] };
+  const response = await fetchWithTimeout(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(payload) }
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error?.message || "فشل اتصال Gemini (" + response.status + ").");
+    error.status = response.status;
+    throw error;
+  }
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const reply = parts.filter(p => typeof p.text === "string").map(p => p.text).join("\n").trim();
+  if (!reply) throw new Error("Gemini لم يرجع نصاً صالحاً.");
+  return { reply, provider: "Gemini", model: data.modelVersion || model };
+}
+
+async function callGroq(messages, env, imageData = "") {
+  const key = apiKey("groq", env);
+  if (!key) throw new Error("مفتاح Groq غير موجود. أضف GROQ_API_KEY في Cloudflare Secrets.");
+  const model = imageData ? (env.GROQ_VISION_MODEL?.trim() || MODELS.groqVision) : modelFor("groq", env);
+  let requestMessages = messages;
+  if (imageData) {
+    const lastUser = [...messages].map((m, i) => ({ m, i })).reverse().find(x => x.m.role === "user");
+    if (!lastUser) throw new Error("أرسل سؤالاً مع الصورة حتى أتمكن من تحليلها.");
+    requestMessages = messages.map((m, i) => i === lastUser.i ? {
+      role: "user",
+      content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: imageData } }]
+    } : m);
+  }
+  const response = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify({ model, messages: requestMessages, temperature: 0.6, max_completion_tokens: 3000 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error?.message || "فشل اتصال Groq (" + response.status + ").");
+    error.status = response.status;
+    throw error;
+  }
+  const reply = data.choices?.[0]?.message?.content;
+  if (typeof reply !== "string" || !reply.trim()) throw new Error("Groq لم يرجع نصاً صالحاً.");
+  return { reply, provider: imageData ? "Groq Vision" : "Groq", model: data.model || model };
+}
+
+async function generateGeminiImage(prompt, env) {
+  const key = apiKey("gemini", env);
+  if (!key) return json({ error: "توليد الصور يحتاج GEMINI_API_KEY. تأكد من إضافته في Cloudflare Secrets." }, 503);
+  const model = env.GEMINI_IMAGE_MODEL?.trim() || MODELS.geminiImage;
+  const response = await fetchWithTimeout(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+      })
+    },
+    90000
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return json({ error: data.error?.message || "فشل توليد الصورة عبر Gemini (" + response.status + ")." }, response.status);
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const image = parts.find(p => p.inlineData?.data);
+  if (!image) {
+    const explanation = parts.filter(p => p.text).map(p => p.text).join("\n");
+    return json({ error: explanation || "Gemini لم يرجع صورة. قد لا يكون نموذج الصور متاحاً لمفتاحك حالياً." }, 502);
+  }
+  const mime = image.inlineData.mimeType || "image/png";
+  const reply = parts.filter(p => p.text).map(p => p.text).join("\n").trim() || "تم إنشاء الصورة بواسطة Gemini.";
+  return json({ reply, generatedImage: "data:" + mime + ";base64," + image.inlineData.data, provider: "Gemini Image", model: data.modelVersion || model, task: "image" });
+}
+
+async function handleChat(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
+  try {
+    const raw = Array.isArray(body?.messages) ? body.messages : [];
+    const lastUserText = [...raw].reverse().find(m => m?.role === "user" && typeof m.content === "string")?.content || "";
+    const imageData = typeof body?.imageData === "string" ? body.imageData : "";
+    const messages = normalizeMessages(raw);
+    if (imageData && (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > 4500000)) {
+      return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
+    }
+    const task = classifyTask(lastUserText, imageData);
+    const mode = ["auto", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
+    if (task === "image") return generateGeminiImage(lastUserText, env);
+    const order = providerOrder(task, mode);
+    let lastError;
+    for (let index = 0; index < order.length; index++) {
+      const provider = order[index];
+      if (!apiKey(provider, env)) {
+        lastError = new Error(provider === "gemini" ? "مفتاح Gemini غير مضاف." : "مفتاح Groq غير مضاف.");
+        continue;
+      }
+      try {
+        const result = provider === "gemini"
+          ? await callGemini(messages, env, imageData)
+          : await callGroq(messages, env, imageData);
+        return json({
+          ...result,
+          task,
+          providerMode: mode,
+          fallback: mode === "auto" && index > 0,
+          searched: false
+        });
+      } catch (error) {
+        lastError = error;
+        if (mode !== "auto" || (error.status && ![408, 429, 500, 502, 503, 504].includes(error.status))) break;
+      }
+    }
+    return json({ error: lastError?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي." }, lastError?.status || 502);
+  } catch (error) {
+    return json({ error: error.message || "حدث خطأ داخلي أثناء معالجة الطلب." }, 400);
+  }
+}
+
+async function handleTranscription(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const key = env.GROQ_API_KEY?.trim();
+  if (!key) return json({ error: "لم يتم إعداد مفتاح خدمة الصوت في Cloudflare." }, 503);
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 20 * 1024 * 1024) return json({ error: "التسجيل أكبر من الحد المسموح." }, 413);
+  let form;
+  try { form = await request.formData(); } catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
+  const audio = form.get("file");
+  if (!(audio instanceof File) || audio.size < 200 || audio.size > 18 * 1024 * 1024) return json({ error: "التسجيل فارغ أو غير صالح أو حجمه كبير." }, 413);
+  const upstreamForm = new FormData();
+  const extension = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : audio.type.includes("wav") ? "wav" : audio.type.includes("mpeg") || audio.type.includes("mp3") ? "mp3" : "webm";
+  upstreamForm.append("file", audio, "chatnova-recording." + extension);
+  upstreamForm.append("model", "whisper-large-v3-turbo");
+  upstreamForm.append("language", "ar");
+  upstreamForm.append("response_format", "json");
+  const response = await fetchWithTimeout("https://api.groq.com/openai/v1/audio/transcriptions", {
+    method: "POST", headers: { Authorization: "Bearer " + key }, body: upstreamForm
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return json({ error: data.error?.message || "تعذر تحويل التسجيل إلى نص." }, response.status);
+  const text = typeof data.text === "string" ? data.text.trim() : "";
+  if (!text) return json({ error: "ما التقطت كلاماً واضحاً من التسجيل." }, 422);
+  return json({ text, model: "whisper-large-v3-turbo", provider: "Groq" });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/chat") return handleChat(request, env);
+    if (url.pathname === "/api/transcribe") return handleTranscription(request, env);
+    return env.ASSETS.fetch(request);
+  }
+};
