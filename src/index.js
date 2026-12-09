@@ -122,7 +122,7 @@ async function handleTranscription(request, env) {
   try { form = await request.formData(); }
   catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
   const audio = form.get("file");
-  if (!(audio instanceof File) || audio.size < 1000) return json({ error: "التسجيل فارغ أو غير صالح. سجّل صوتك مرة ثانية." }, 400);
+  if (!(audio instanceof File) || audio.size < 200) return json({ error: "التسجيل فارغ أو غير صالح. سجّل صوتك مرة ثانية." }, 400);
   if (audio.size > 18 * 1024 * 1024) return json({ error: "حجم التسجيل كبير. سجّل مقطعاً أقصر." }, 413);
   const allowedTypes = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/ogg", "audio/wav", "audio/x-wav", "audio/mp3"];
   if (audio.type && !allowedTypes.some(type => audio.type.toLowerCase().startsWith(type))) {
