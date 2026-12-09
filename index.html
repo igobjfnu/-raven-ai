@@ -1612,7 +1612,7 @@
         const reply = await callGroq(text);
         removeTyping();
         addMessage(reply, false, '', window.ravenGeneratedImage || '');
-        if(window.ravenGeneratedImage){messages.push({role:'assistant',content:reply,generatedImage:window.ravenGeneratedImage});window.ravenGeneratedImage='';}
+        if(window.ravenGeneratedImage){if(messages.length&&messages[messages.length-1].role==='assistant')messages[messages.length-1].generatedImage=window.ravenGeneratedImage;window.ravenGeneratedImage='';}
         window.ravenLastReply = reply;
         if (voiceCallActive || localStorage.getItem('raven_auto_speak') === 'on') speakRaven(reply);
         saveChatHistory();
