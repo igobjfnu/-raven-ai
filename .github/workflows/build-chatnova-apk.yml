@@ -1,4 +1,5 @@
 name: Build ChatNova Android APK
+# Launcher branding source: original user-provided logo.jpg
 
 on:
   workflow_dispatch:
