@@ -11,7 +11,6 @@
   <title>ChatNova | مساعدك الذكي</title>
   <meta name="description" content="ChatNova من Noorai، مساعد ذكي للمحادثة والكتابة والتعلّم والبرمجة." />
   <link rel="icon" href="/chatnova-symbol.svg" type="image/svg+xml" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root, [data-theme="dark"] {
       --bg: #070b14;
@@ -2202,11 +2201,13 @@
     // ChatNova app opening sequence and installable PWA.
     const splash = document.getElementById('splashScreen');
     document.body.classList.add('app-starting');
+    const nativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+    const splashDelay = nativeApp ? 650 : (sessionStorage.getItem('raven_intro_seen') ? 300 : 800);
     window.setTimeout(() => {
-      splash.classList.add('splash-hide');
+      splash?.classList.add('splash-hide');
       document.body.classList.remove('app-starting');
-      window.setTimeout(() => splash.remove(), 850);
-    }, sessionStorage.getItem('raven_intro_seen') ? 450 : 2500);
+      window.setTimeout(() => splash?.remove(), 350);
+    }, splashDelay);
     sessionStorage.setItem('raven_intro_seen', '1');
 
     let deferredInstallPrompt = null;
@@ -2230,7 +2231,9 @@
       deferredInstallPrompt = null;
       installBtn.hidden = true;
     });
-    if ('serviceWorker' in navigator) {
+    // A service worker is useful for the hosted website, but unnecessary inside
+    // the bundled Capacitor APK and can cause stale cached assets during updates.
+    if (!nativeApp && 'serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }
 
