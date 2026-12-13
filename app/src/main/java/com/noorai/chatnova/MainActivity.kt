@@ -1,5 +1,7 @@
 package com.noorai.chatnova
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -7,6 +9,7 @@ import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.util.Base64
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,9 +25,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -130,24 +138,44 @@ private fun ChatNovaApp() {
                             val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-IQ")
                             try { voicePicker.launch(intent) } catch(_:Exception) { error="الإملاء الصوتي غير متاح على هذا الجهاز." }
                         }) { Icon(Icons.Default.Mic,"إملاء صوتي",tint=Color.White) }
-                        BasicTextField(value=text,onValueChange={text=it},modifier=Modifier.weight(1f).background(Color(0xFF1B2435),RoundedCornerShape(24.dp)).padding(horizontal=14.dp,vertical=13.dp),textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=15.sp),decorationBox={ inner -> if(text.isEmpty()) Text("اكتب رسالتك إلى ChatNova...",color=Color.Gray); inner() })
+                        BasicTextField(value=text,onValueChange={text=it},modifier=Modifier.weight(1f).background(Color(0xFF1B2435),RoundedCornerShape(24.dp)).padding(horizontal=14.dp,vertical=13.dp),textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=15.sp,textDirection=TextDirection.ContentOrRtl),decorationBox={ inner -> if(text.isEmpty()) Text("اكتب رسالتك إلى ChatNova...",color=Color.Gray); inner() })
                         IconButton(enabled=!busy,onClick={scope.launch { sendMessage() }}) { if(busy) CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Icon(Icons.Default.ArrowUpward,"إرسال",tint=Color.White) }
                     }
                 }
             },
             containerColor=Color(0xFF080B14)
         ) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)) {
-                if(messages.isEmpty()) item { Text("هلا بيك! أنا ChatNova، مساعدك الذكي من Noorai.\nأگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل.",color=Color.White,fontSize=17.sp) }
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)) {
+                if(messages.isEmpty()) item { Text("هلا بيك! أنا ChatNova، مساعدك الذكي من Noorai.\nأگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل.",modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=17.sp,textDirection=TextDirection.ContentOrRtl) }
                 itemsIndexed(messages) { _,message ->
                     Column(Modifier.fillMaxWidth(),horizontalAlignment=if(message.role=="user") Alignment.End else Alignment.Start) {
-                        Surface(color=if(message.role=="user") Color(0xFF26334B) else Color(0xFF111827),shape=RoundedCornerShape(18.dp)) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(message.text,color=Color.White,fontSize=15.sp)
+                        Surface(
+                            modifier=if(message.role=="assistant") Modifier.fillMaxWidth() else Modifier.wrapContentWidth(),
+                            color=if(message.role=="user") Color(0xFF26334B) else Color(0xFF111827),
+                            shape=RoundedCornerShape(18.dp)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp)) {
+                                Text(message.text,modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=16.sp,lineHeight=25.sp,textDirection=TextDirection.ContentOrRtl,textAlign=TextAlign.Start)
                                 if(message.image.isNotBlank()) ChatImage(message.image)
                                 if(message.generated.isNotBlank()) ChatImage(message.generated)
-                                if(message.provider.isNotBlank()) Text(message.provider,color=Color(0xFF67E8F9),fontSize=11.sp)
-                                if(message.role=="assistant") TextButton(onClick={tts?.speak(message.text,TextToSpeech.QUEUE_FLUSH,null,"chatnova-reply")}) { Text("اقرأ الرد صوتياً") }
+                                if(message.provider.isNotBlank()) Text(message.provider,color=Color(0xFF67E8F9),fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
+                                if(message.role=="assistant") {
+                                    HorizontalDivider(color=Color(0xFF263247),modifier=Modifier.padding(top=10.dp,bottom=4.dp))
+                                    Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Start,verticalAlignment=Alignment.CenterVertically) {
+                                        TextButton(onClick={
+                                            val clipboard=context.getSystemService(ClipboardManager::class.java)
+                                            clipboard?.setPrimaryClip(ClipData.newPlainText("ChatNova response",message.text))
+                                            Toast.makeText(context,"تم نسخ الرد",Toast.LENGTH_SHORT).show()
+                                        }) { Icon(Icons.Default.ContentCopy,null,Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("نسخ",fontSize=12.sp) }
+                                        TextButton(onClick={
+                                            tts?.speak(message.text,TextToSpeech.QUEUE_FLUSH,null,"chatnova-reply")
+                                        }) { Icon(Icons.Default.VolumeUp,null,Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text("استماع",fontSize=12.sp) }
+                                        TextButton(onClick={
+                                            val shareIntent=Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT,message.text) }
+                                            context.startActivity(Intent.createChooser(shareIntent,"مشاركة رد ChatNova"))
+                                        }) { Icon(Icons.Default.Share,null,Modifier.size(17.dp)); Spacer(Modifier.width(5.dp)); Text("مشاركة",fontSize=12.sp) }
+                                    }
+                                }
                             }
                         }
                     }
