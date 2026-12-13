@@ -146,7 +146,7 @@ private fun ChatNovaApp() {
             containerColor=Color(0xFF080B14)
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=8.dp),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)) {
-                if(messages.isEmpty()) item { Text("هلا بيك! أنا ChatNova، مساعدك الذكي من Noorai.\nأگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل.",modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=17.sp,textDirection=TextDirection.ContentOrRtl) }
+                if(messages.isEmpty()) item { Text("هلا بيك! أنا ChatNova، مساعدك الذكي من Noorai.\nأگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل.",modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=17.sp,style=androidx.compose.ui.text.TextStyle(textDirection=TextDirection.ContentOrRtl)) }
                 itemsIndexed(messages) { _,message ->
                     Column(Modifier.fillMaxWidth(),horizontalAlignment=if(message.role=="user") Alignment.End else Alignment.Start) {
                         Surface(
@@ -155,7 +155,7 @@ private fun ChatNovaApp() {
                             shape=RoundedCornerShape(18.dp)
                         ) {
                             Column((if(message.role=="assistant") Modifier.fillMaxWidth() else Modifier.wrapContentWidth()).padding(horizontal=14.dp,vertical=12.dp)) {
-                                Text(message.text,modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=16.sp,lineHeight=25.sp,textDirection=TextDirection.ContentOrRtl,textAlign=TextAlign.Start)
+                                Text(message.text,modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=TextAlign.Start,style=androidx.compose.ui.text.TextStyle(textDirection=TextDirection.ContentOrRtl))
                                 if(message.image.isNotBlank()) ChatImage(message.image)
                                 if(message.generated.isNotBlank()) ChatImage(message.generated)
                                 if(message.provider.isNotBlank()) Text(message.provider,color=Color(0xFF67E8F9),fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
