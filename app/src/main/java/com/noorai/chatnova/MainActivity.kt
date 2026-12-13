@@ -86,10 +86,10 @@ import java.util.Locale
 import kotlin.math.max
 
 private const val CHAT_API = "https://raven-ai.yidk508.workers.dev/api/chat"
-private val AppBg = Color(0xFF080B14)
-private val Panel = Color(0xFF111827)
-private val Accent = Color(0xFF8B5CF6)
-private val Cyan = Color(0xFF67E8F9)
+private val AppBg = Color(0xFFFFFFFF)
+private val Panel = Color(0xFFF5F5F5)
+private val Accent = Color(0xFF111111)
+private val Cyan = Color(0xFF555555)
 
 private data class Message(val role:String,val text:String,val image:String="",val generated:String="",val provider:String="")
 private data class ChatThread(val id:String,val title:String,val messages:List<Message>,val updatedAt:Long)
@@ -334,11 +334,11 @@ private fun ChatNovaApp() {
         }
     }
 
-    MaterialTheme(colorScheme=darkColorScheme(primary=Accent,background=AppBg,surface=Panel,onSurface=Color.White)) {
+    MaterialTheme(colorScheme=lightColorScheme(primary=Accent,background=AppBg,surface=Panel,onSurface=Color.Black)) {
         ModalNavigationDrawer(
             drawerState=drawerState,
             drawerContent={
-                ModalDrawerSheet(drawerContainerColor=Color(0xFF0D1320),drawerContentColor=Color.White) {
+                ModalDrawerSheet(drawerContainerColor=Color(0xFFFFFFFF),drawerContentColor=Color.Black) {
                     Column(Modifier.fillMaxWidth().padding(18.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             ChatNovaMark(42.dp)
@@ -350,15 +350,15 @@ private fun ChatNovaApp() {
                             label={ Text("محادثة جديدة") },selected=false,
                             icon={ Icon(Icons.Default.Add,null) },
                             onClick={ newChat(); scope.launch { drawerState.close() } },
-                            colors=NavigationDrawerItemDefaults.colors(unselectedContainerColor=Color(0xFF182235),unselectedTextColor=Color.White,unselectedIconColor=Cyan)
+                            colors=NavigationDrawerItemDefaults.colors(unselectedContainerColor=Color(0xFFF0F0F0),unselectedTextColor=Color.Black,unselectedIconColor=Cyan)
                         )
                         NavigationDrawerItem(
                             label={ Text("الحساب") },selected=false,icon={ Icon(Icons.Default.History,null) },
                             onClick={ Toast.makeText(context,"الحساب المحلي على هذا الجهاز",Toast.LENGTH_SHORT).show() },
-                            colors=NavigationDrawerItemDefaults.colors(unselectedTextColor=Color.White,unselectedIconColor=Color.LightGray)
+                            colors=NavigationDrawerItemDefaults.colors(unselectedTextColor=Color.Black,unselectedIconColor=Color(0xFF555555))
                         )
-                        HorizontalDivider(color=Color(0xFF273449),modifier=Modifier.padding(vertical=10.dp))
-                        Text("المحادثات السابقة",modifier=Modifier.padding(horizontal=14.dp,vertical=6.dp),color=Color.Gray,fontSize=12.sp)
+                        HorizontalDivider(color=Color(0xFFE2E2E2),modifier=Modifier.padding(vertical=10.dp))
+                        Text("المحادثات السابقة",modifier=Modifier.padding(horizontal=14.dp,vertical=6.dp),color=Color(0xFF777777),fontSize=12.sp)
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                         items(chats,key={it.id}) { chat ->
@@ -368,20 +368,20 @@ private fun ChatNovaApp() {
                                 icon={ Icon(Icons.Default.History,null) },
                                 onClick={ activeId=chat.id; error=""; scope.launch { drawerState.close() } },
                                 colors=NavigationDrawerItemDefaults.colors(
-                                    selectedContainerColor=Color(0xFF27324A),selectedTextColor=Color.White,selectedIconColor=Cyan,
-                                    unselectedTextColor=Color(0xFFD1D5DB),unselectedIconColor=Color.Gray
+                                    selectedContainerColor=Color(0xFFEAEAEA),selectedTextColor=Color.Black,selectedIconColor=Cyan,
+                                    unselectedTextColor=Color(0xFF333333),unselectedIconColor=Color(0xFF777777)
                                 ),
                                 modifier=Modifier.padding(horizontal=8.dp)
                             )
                         }
                     }
-                    HorizontalDivider(color=Color(0xFF273449))
+                    HorizontalDivider(color=Color(0xFFE2E2E2))
                     NavigationDrawerItem(
                         label={ Text("الإعدادات") },selected=false,icon={ Icon(Icons.Default.Settings,null) },
                         onClick={ settings=true; scope.launch { drawerState.close() } },
-                        colors=NavigationDrawerItemDefaults.colors(unselectedTextColor=Color.White,unselectedIconColor=Color.LightGray)
+                        colors=NavigationDrawerItemDefaults.colors(unselectedTextColor=Color.Black,unselectedIconColor=Color(0xFF555555))
                     )
-                    Text("ChatNova · Noorai",modifier=Modifier.padding(18.dp),color=Color.Gray,fontSize=11.sp)
+                    Text("ChatNova · Noorai",modifier=Modifier.padding(18.dp),color=Color(0xFF777777),fontSize=11.sp)
                 }
             }
         ) {
@@ -394,21 +394,21 @@ private fun ChatNovaApp() {
                                 Text(if(professorMode) "وضع الدكتور الجامعي" else if(deepThinking) "التفكير الدقيق مفعّل" else "NOORAI",fontSize=10.sp,color=Cyan)
                             }
                         },
-                        navigationIcon={ IconButton(onClick={scope.launch { drawerState.open() }}) { Icon(Icons.Default.Menu,"القائمة",tint=Color.White) } },
+                        navigationIcon={ IconButton(onClick={scope.launch { drawerState.open() }}) { Icon(Icons.Default.Menu,"القائمة",tint=Color.Black) } },
                         actions={
-                            IconButton(onClick={ { newChat() } }) { Icon(Icons.Default.Add,"محادثة جديدة",tint=Color.White) }
+                            IconButton(onClick={ { newChat() } }) { Icon(Icons.Default.Add,"محادثة جديدة",tint=Color.Black) }
                             IconButton(onClick={voiceCall=true;voiceStatus="اضغط المايك وابدأ الكلام"}) { Icon(Icons.Default.Call,"محادثة صوتية",tint=Cyan) }
                         },
-                        colors=TopAppBarDefaults.topAppBarColors(containerColor=AppBg,titleContentColor=Color.White)
+                        colors=TopAppBarDefaults.topAppBarColors(containerColor=AppBg,titleContentColor=Color.Black)
                     )
                 },
                 bottomBar={
-                    Column(Modifier.fillMaxWidth().background(Color(0xFF0D1320)).padding(horizontal=10.dp,vertical=8.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Color(0xFFFFFFFF)).padding(horizontal=10.dp,vertical=8.dp)) {
                         if(attachmentLabel.isNotBlank()) {
                             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().padding(bottom=6.dp)) {
                                 Icon(Icons.Default.AttachFile,null,tint=Cyan,modifier=Modifier.size(16.dp))
                                 Text(attachmentLabel+" · "+attachmentNote,modifier=Modifier.weight(1f),fontSize=11.sp,color=Cyan,maxLines=2)
-                                IconButton(onClick={imageData="";attachmentLabel="";attachmentNote=""},modifier=Modifier.size(28.dp)) { Icon(Icons.Default.Close,"إزالة المرفق",tint=Color.Gray) }
+                                IconButton(onClick={imageData="";attachmentLabel="";attachmentNote=""},modifier=Modifier.size(28.dp)) { Icon(Icons.Default.Close,"إزالة المرفق",tint=Color(0xFF777777)) }
                             }
                         }
                         if(deepThinking || professorMode) {
@@ -418,16 +418,16 @@ private fun ChatNovaApp() {
                             }
                         }
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                            IconButton(onClick={showAttach=true}) { Icon(Icons.Default.Add,"إرفاق أو أدوات",tint=Color.White) }
+                            IconButton(onClick={showAttach=true}) { Icon(Icons.Default.Add,"إرفاق أو أدوات",tint=Color.Black) }
                             BasicTextField(
                                 value=text,onValueChange={text=it},
-                                modifier=Modifier.weight(1f).background(Color(0xFF1B2435),RoundedCornerShape(24.dp)).padding(horizontal=15.dp,vertical=13.dp),
-                                textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=15.sp,textDirection=TextDirection.ContentOrRtl),
-                                decorationBox={ inner -> if(text.isEmpty()) Text("اكتب رسالتك إلى ChatNova...",color=Color.Gray,fontSize=14.sp); inner() }
+                                modifier=Modifier.weight(1f).background(Color(0xFFF1F1F1),RoundedCornerShape(24.dp)).padding(horizontal=15.dp,vertical=13.dp),
+                                textStyle=androidx.compose.ui.text.TextStyle(color=Color.Black,fontSize=15.sp,textDirection=TextDirection.ContentOrRtl),
+                                decorationBox={ inner -> if(text.isEmpty()) Text("اكتب رسالتك إلى ChatNova...",color=Color(0xFF777777),fontSize=14.sp); inner() }
                             )
                             IconButton(onClick={ { startVoiceTurn() } }) { Icon(Icons.Default.Mic,"تحدث",tint=Cyan) }
                             IconButton(enabled=!busy,onClick={scope.launch { sendChatMessage(text,activeId,chats,providerMode,deepThinking,professorMode,imageData,attachmentNote,{busy=it},{error=it},{id,list->updateThread(id,list)},{}) ; text="";imageData="";attachmentLabel="";attachmentNote="" }}) {
-                                if(busy) CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Icon(Icons.Default.ArrowUpward,"إرسال",tint=Color.White)
+                                if(busy) CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Icon(Icons.Default.ArrowUpward,"إرسال",tint=Color.Black)
                             }
                         }
                     }
@@ -443,8 +443,8 @@ private fun ChatNovaApp() {
                         Column(Modifier.fillMaxWidth().padding(top=38.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                             ChatNovaMark(76.dp)
                             Spacer(Modifier.height(18.dp))
-                            Text("هلا بيك في ChatNova",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Color.White)
-                            Text("شنو نشتغل اليوم؟",fontSize=14.sp,color=Color.Gray,modifier=Modifier.padding(top=6.dp))
+                            Text("هلا بيك في ChatNova",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Color.Black)
+                            Text("شنو نشتغل اليوم؟",fontSize=14.sp,color=Color(0xFF777777),modifier=Modifier.padding(top=6.dp))
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.padding(top=20.dp)) {
                                 SuggestionChip(onClick={text="اشرحلي هذا الموضوع باختصار"},label={Text("شرح مختصر")})
                                 SuggestionChip(onClick={professorMode=true;text="اشرحلي كأستاذ جامعي"},label={Text("تعليم")})
@@ -455,16 +455,16 @@ private fun ChatNovaApp() {
                         Column(Modifier.fillMaxWidth(),horizontalAlignment=if(message.role=="user") Alignment.End else Alignment.Start) {
                             Surface(
                                 modifier=if(message.role=="assistant") Modifier.fillMaxWidth() else Modifier.wrapContentWidth(),
-                                color=if(message.role=="user") Color(0xFF26334B) else Panel,
+                                color=if(message.role=="user") Color(0xFFE8E8E8) else Panel,
                                 shape=RoundedCornerShape(18.dp)
                             ) {
                                 Column((if(message.role=="assistant") Modifier.fillMaxWidth() else Modifier.wrapContentWidth()).padding(horizontal=14.dp,vertical=12.dp)) {
-                                    Text(message.text,modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=TextAlign.Start,style=androidx.compose.ui.text.TextStyle(textDirection=TextDirection.ContentOrRtl))
+                                    Text(message.text,modifier=Modifier.fillMaxWidth(),color=Color.Black,fontSize=16.sp,lineHeight=25.sp,textAlign=TextAlign.Start,style=androidx.compose.ui.text.TextStyle(textDirection=TextDirection.ContentOrRtl))
                                     if(message.image.isNotBlank()) ChatImage(message.image)
                                     if(message.generated.isNotBlank()) ChatImage(message.generated)
                                     if(message.provider.isNotBlank()) Text(message.provider,color=Cyan,fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
                                     if(message.role=="assistant") {
-                                        HorizontalDivider(color=Color(0xFF263247),modifier=Modifier.padding(top=10.dp,bottom=4.dp))
+                                        HorizontalDivider(color=Color(0xFFE0E0E0),modifier=Modifier.padding(top=10.dp,bottom=4.dp))
                                         Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Start,verticalAlignment=Alignment.CenterVertically) {
                                             TextButton(onClick={
                                                 val clipboard=context.getSystemService(ClipboardManager::class.java)
@@ -488,14 +488,14 @@ private fun ChatNovaApp() {
                             }
                         }
                     }
-                    if(busy) item { Row(verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp); Spacer(Modifier.width(8.dp)); Text("ChatNova يفكر...",color=Color.LightGray) } }
+                    if(busy) item { Row(verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp); Spacer(Modifier.width(8.dp)); Text("ChatNova يفكر...",color=Color(0xFF555555)) } }
                     if(error.isNotBlank()) item { Text("⚠ "+error,color=Color(0xFFFCA5A5),modifier=Modifier.fillMaxWidth()) }
                 }
             }
         }
     }
 
-    if(showAttach) ModalBottomSheet(onDismissRequest={showAttach=false},containerColor=Color(0xFF111827),contentColor=Color.White) {
+    if(showAttach) ModalBottomSheet(onDismissRequest={showAttach=false},containerColor=Color(0xFFFFFFFF),contentColor=Color.Black) {
         Column(Modifier.fillMaxWidth().padding(horizontal=18.dp).padding(bottom=24.dp)) {
             Text("إضافة إلى المحادثة",fontSize=18.sp,fontWeight=FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
@@ -504,41 +504,41 @@ private fun ChatNovaApp() {
                 AttachTile("الفيديو",Icons.Default.VideoLibrary,Modifier.weight(1f)) { showAttach=false;videoPicker.launch("video/*") }
                 AttachTile("الملفات",Icons.Default.Description,Modifier.weight(1f)) { showAttach=false;filePicker.launch(arrayOf("text/*","application/json","application/pdf","text/csv")) }
             }
-            HorizontalDivider(color=Color(0xFF29364A),modifier=Modifier.padding(vertical=14.dp))
+            HorizontalDivider(color=Color(0xFFE0E0E0),modifier=Modifier.padding(vertical=14.dp))
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().clickable { deepThinking=!deepThinking }.padding(vertical=8.dp)) {
                 Icon(Icons.Default.Psychology,null,tint=Cyan)
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { Text("التفكير الدقيق",fontWeight=FontWeight.SemiBold); Text("تحليل أدق وإجابة مرتبة بدون عرض التفكير الداخلي",fontSize=11.sp,color=Color.Gray) }
+                Column(Modifier.weight(1f)) { Text("التفكير الدقيق",fontWeight=FontWeight.SemiBold); Text("تحليل أدق وإجابة مرتبة بدون عرض التفكير الداخلي",fontSize=11.sp,color=Color(0xFF777777)) }
                 Switch(checked=deepThinking,onCheckedChange={deepThinking=it})
             }
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().clickable { professorMode=!professorMode }.padding(vertical=8.dp)) {
                 Icon(Icons.Default.School,null,tint=Cyan)
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { Text("الدكتور الجامعي",fontWeight=FontWeight.SemiBold); Text("شرح أكاديمي واضح مع أمثلة ومصطلحات",fontSize=11.sp,color=Color.Gray) }
+                Column(Modifier.weight(1f)) { Text("الدكتور الجامعي",fontWeight=FontWeight.SemiBold); Text("شرح أكاديمي واضح مع أمثلة ومصطلحات",fontSize=11.sp,color=Color(0xFF777777)) }
                 Switch(checked=professorMode,onCheckedChange={professorMode=it})
             }
             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth().clickable { showAttach=false;voiceCall=true;voiceStatus="اضغط المايك وابدأ الكلام" }.padding(vertical=8.dp)) {
                 Icon(Icons.Default.Call,null,tint=Cyan)
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { Text("محادثة صوتية",fontWeight=FontWeight.SemiBold); Text("تحدث واستمع إلى رد ChatNova",fontSize=11.sp,color=Color.Gray) }
-                Icon(Icons.Default.MoreHoriz,null,tint=Color.Gray)
+                Column(Modifier.weight(1f)) { Text("محادثة صوتية",fontWeight=FontWeight.SemiBold); Text("تحدث واستمع إلى رد ChatNova",fontSize=11.sp,color=Color(0xFF777777)) }
+                Icon(Icons.Default.MoreHoriz,null,tint=Color(0xFF777777))
             }
         }
     }
 
     if(voiceCall) AlertDialog(
         onDismissRequest={voiceCall=false;tts?.stop()},
-        containerColor=Color(0xFF111827),
+        containerColor=Color(0xFFFFFFFF),
         title={ Row(verticalAlignment=Alignment.CenterVertically) { ChatNovaMark(34.dp); Spacer(Modifier.width(10.dp)); Text("محادثة صوتية") } },
         text={
             Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(12.dp))
-                Surface(shape=CircleShape,color=Color(0xFF25334B),modifier=Modifier.size(104.dp)) {
+                Surface(shape=CircleShape,color=Color(0xFFF0F0F0),modifier=Modifier.size(104.dp)) {
                     Box(contentAlignment=Alignment.Center) { ChatNovaMark(58.dp) }
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(voiceStatus,color=Cyan,textAlign=TextAlign.Center)
-                Text("احچي بشكل طبيعي، وChatNova يسمعك ويرد بصوت، وبعدها يرجع يستمع إلك.",fontSize=12.sp,color=Color.Gray,textAlign=TextAlign.Center,modifier=Modifier.padding(top=8.dp))
+                Text("احچي بشكل طبيعي، وChatNova يسمعك ويرد بصوت، وبعدها يرجع يستمع إلك.",fontSize=12.sp,color=Color(0xFF777777),textAlign=TextAlign.Center,modifier=Modifier.padding(top=8.dp))
             }
         },
         confirmButton={ TextButton(onClick={ if(voiceListening) { speechRecognizer?.stopListening();voiceListening=false } else startVoiceTurn() }) { Icon(Icons.Default.Mic,null); Spacer(Modifier.width(5.dp)); Text(if(voiceListening) "إيقاف الاستماع" else "ابدأ الكلام") } },
@@ -554,7 +554,7 @@ private fun ChatNovaApp() {
                 listOf("auto" to "تلقائي","gemini" to "Gemini","groq" to "Groq").forEach { (key,label) ->
                     Row(verticalAlignment=Alignment.CenterVertically) { RadioButton(selected=providerMode==key,onClick={providerMode=key}); Text(label) }
                 }
-                Text("المحادثات محفوظة محلياً على هذا الجهاز.",fontSize=12.sp,color=Color.Gray)
+                Text("المحادثات محفوظة محلياً على هذا الجهاز.",fontSize=12.sp,color=Color(0xFF777777))
             }
         },
         confirmButton={TextButton(onClick={persist();settings=false}) { Text("حفظ") }},
@@ -564,7 +564,7 @@ private fun ChatNovaApp() {
 
 @Composable
 private fun AttachTile(label:String,icon:androidx.compose.ui.graphics.vector.ImageVector,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Surface(modifier=modifier.clickable(onClick=onClick),shape=RoundedCornerShape(16.dp),color=Color(0xFF1D293D)) {
+    Surface(modifier=modifier.clickable(onClick=onClick),shape=RoundedCornerShape(16.dp),color=Color(0xFFF0F0F0)) {
         Column(Modifier.padding(vertical=16.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Icon(icon,null,tint=Cyan,modifier=Modifier.size(28.dp))
             Spacer(Modifier.height(7.dp))
@@ -583,9 +583,9 @@ private fun ChatNovaMark(size:androidx.compose.ui.unit.Dp) {
             val angle=(i* Math.PI/4.0)-Math.PI/2.0
             val start=Offset(center.x+ kotlin.math.cos(angle).toFloat()*this.size.minDimension*0.09f,center.y+ kotlin.math.sin(angle).toFloat()*this.size.minDimension*0.09f)
             val end=Offset(center.x+ kotlin.math.cos(angle).toFloat()*radius,center.y+ kotlin.math.sin(angle).toFloat()*radius)
-            drawLine(Color.White,start,end,strokeWidth=paint.width,cap=StrokeCap.Round)
+            drawLine(Color.Black,start,end,strokeWidth=paint.width,cap=StrokeCap.Round)
         }
-        drawCircle(Color.White,radius=this.size.minDimension*0.085f,center=center)
+        drawCircle(Color.Black,radius=this.size.minDimension*0.085f,center=center)
     }
 }
 
