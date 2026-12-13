@@ -1227,13 +1227,19 @@
   </script>
   <script>
     // ========== Config ==========
-    const CHAT_API_ORIGIN = window.Capacitor?.isNativePlatform?.() ? 'https://raven-ai.yidk508.workers.dev' : window.location.origin;
+    const IS_NATIVE_APP = window.location.protocol === 'capacitor:' || window.location.protocol === 'ionic:' || window.Capacitor?.isNativePlatform?.() === true;
+    const CHAT_API_ORIGIN = IS_NATIVE_APP ? 'https://raven-ai.yidk508.workers.dev' : window.location.origin;
     const CHAT_ENDPOINT = `${CHAT_API_ORIGIN}/api/chat`;
+    // Keep malformed data from an older app version from stopping every script below.
+    function safeReadJSON(key, fallback = null) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+      catch (error) { console.warn('ChatNova: تجاهل بيانات محلية تالفة (' + key + ')', error); return fallback; }
+    }
     let savedModel = localStorage.getItem('raven_model');
     let model = ['auto', 'gemini', 'groq'].includes(savedModel) ? savedModel : 'auto';
     let soundOn = localStorage.getItem('raven_sound') !== 'off';
     let isLoginMode = true;
-    let currentUser = JSON.parse(localStorage.getItem('raven_user') || 'null');
+    let currentUser = safeReadJSON('raven_user', null);
 
     // ========== Theme ==========
     const html = document.documentElement;
@@ -1258,9 +1264,10 @@
     backgroundSelect.addEventListener('change', () => applyBackground(backgroundSelect.value));
 
     // ========== Sound (Web Audio) ==========
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = AudioContextClass ? new AudioContextClass() : null;
     function playSound(type) {
-      if (!soundOn) return;
+      if (!soundOn || !audioCtx) return;
       try {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -2209,7 +2216,7 @@
     // ChatNova app opening sequence and installable PWA.
     const splash = document.getElementById('splashScreen');
     document.body.classList.add('app-starting');
-    const nativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+    const nativeApp = IS_NATIVE_APP;
     const splashDelay = nativeApp ? 1250 : (sessionStorage.getItem('raven_intro_seen') ? 300 : 800);
     window.setTimeout(() => {
       splash?.classList.add('splash-hide');
