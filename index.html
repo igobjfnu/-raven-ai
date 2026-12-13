@@ -716,199 +716,123 @@
     @media(prefers-reduced-motion:reduce){.message.ai .bubble,.voice-call-btn.active{animation:none!important}}
 
   
-    /* Native ChatNova app identity: intentionally distinct from the website */
-    body.raven-app-mode { background:#050505; --bg:#050505; --bg-card:#0c0c0c; --bg-soft:#151515; --primary:#f4f4f4; --primary-hover:#d8d8d8; --accent:#a7a7a7; --text:#f7f7f7; --text-muted:#a3a3a3; --border:rgba(255,255,255,.13); --input-bg:#101010; }
-    body.raven-app-mode::before { display:none; }
-    body.raven-app-mode .bg-glow { opacity:0; }
-    body.raven-app-mode header { position:sticky; top:0; padding:calc(.55rem + env(safe-area-inset-top)) 0 .55rem; background:rgba(5,5,5,.97); border-bottom:1px solid #252525; backdrop-filter:blur(16px); }
-    body.raven-app-mode header .container { width:100%; padding:0 14px; }
-    body.raven-app-mode nav { min-height:48px; }
-    body.raven-app-mode .logo { gap:.7rem; font-size:1.04rem; }
-    body.raven-app-mode .brand-mark { width:39px;height:39px;border-radius:13px;overflow:hidden;display:block;border:1px solid #333;box-shadow:0 0 0 3px #ffffff08; }
-    body.raven-app-mode .brand-mark img { width:100%;height:100%;object-fit:cover;display:block; }
-    body.raven-app-mode .brand-word small { color:#8d8d8d; letter-spacing:.15em; }
-    body.raven-app-mode .nav-links, body.raven-app-mode #loginBtn, body.raven-app-mode #installAppBtn, body.raven-app-mode #userBadge { display:none!important; }
-    body.raven-app-mode .nav-actions { gap:.35rem; }
-    body.raven-app-mode .menu-btn, body.raven-app-mode #openSidebarBtn { border-radius:14px;background:#151515;border:1px solid #303030; }
-    body.raven-app-mode .chat-card { background:#080808;border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 112px);min-height:360px; }
-    body.raven-app-mode .chat-header { background:#090909;border-bottom:1px solid #242424;padding:.7rem 1rem; }
-    body.raven-app-mode .chat-title { color:#f2f2f2; }
-    body.raven-app-mode .chat-title img { border-radius:50%;filter:grayscale(1); }
-    body.raven-app-mode .chat-clear { background:#171717!important;color:#ededed!important;border:1px solid #333!important;border-radius:11px!important;padding:.48rem .7rem!important; }
-    body.raven-app-mode .chat-body { background:#050505;padding:1.1rem .85rem; }
-    body.raven-app-mode .message.ai .bubble { background:#111;border:1px solid #292929;border-radius:18px 18px 5px 18px; }
-    body.raven-app-mode .message.user .bubble { background:#f0f0f0;color:#090909;border:0;border-radius:18px 18px 18px 5px; }
-    body.raven-app-mode .avatar.ai { border-radius:12px; }
-    body.raven-app-mode .suggestions { background:#080808;padding:.35rem .8rem .75rem; }
-    body.raven-app-mode .suggestion { color:#eee;background:#171717;border:1px solid #303030;border-radius:12px;padding:.5rem .75rem; }
-    body.raven-app-mode .chat-input-area { background:#080808;border-top:1px solid #242424;padding:.65rem .75rem calc(.75rem + env(safe-area-inset-bottom));gap:.65rem; }
-    body.raven-app-mode .composer-tools { gap:.45rem;overflow-x:auto;padding:.1rem 0 .3rem;scrollbar-width:none; }
-    body.raven-app-mode .composer-tool { flex:0 0 auto;background:#171717;border:1px solid #333;color:#eee;border-radius:12px;padding:.48rem .72rem;font-size:.78rem; }
-    body.raven-app-mode .composer-tool.active { background:#eee;color:#080808;border-color:#eee; }
-    body.raven-app-mode .composer-main { align-items:center;background:#151515;border:1px solid #353535;border-radius:18px;padding:.35rem;gap:.35rem; }
-    body.raven-app-mode .chat-input { background:transparent;border:0;box-shadow:none!important;border-radius:13px;padding:.7rem .55rem;min-width:0; }
-    body.raven-app-mode .plus-button, body.raven-app-mode .voice-btn, body.raven-app-mode .voice-call-btn { width:40px;height:40px;min-width:40px;border-radius:13px;background:#242424;color:#fff;border:1px solid #3b3b3b; }
-    body.raven-app-mode .send-btn { width:42px;height:42px;border-radius:14px;background:#f2f2f2;color:#050505;font-size:1.25rem; }
-    body.raven-app-mode .attachment-preview { color:#ddd;background:#151515;border-radius:10px; }
-    body.raven-app-mode .raven-sidebar { background:#0b0b0b;border-left:1px solid #333; }
-    body.raven-app-mode .sidebar-new-chat { background:#eee;color:#050505;border-radius:13px; }
-    body.raven-app-mode .sidebar-bottom button, body.raven-app-mode .conversation-item { border-radius:12px; }
-    body.raven-app-mode .splash-screen { background:#000; }
-    body.raven-app-mode .splash-mark { filter:none; }
-    @media(max-width:720px) {
-      body.raven-app-mode .chat-card { height:calc(100dvh - 112px); }
-      body.raven-app-mode .chat-body { padding:.9rem .65rem; }
-      body.raven-app-mode .chat-input-area { padding-bottom:calc(.55rem + env(safe-area-inset-bottom)); }
+    /* Android: reuse the website chat interface in a full-screen, monochrome shell.
+   The page is bundled inside the APK; only the chat API remains remote. */
+    body.raven-app-mode {
+      --bg:#000;--bg-card:#0b0b0b;--bg-soft:#111;--primary:#fff;
+      --primary-hover:#dedede;--accent:#bdbdbd;--text:#f7f7f7;
+      --text-muted:#a5a5a5;--border:rgba(255,255,255,.16);
+      --input-bg:#101010;--shadow:none;
+      min-height:100dvh;background:#000;color:#f7f7f7;
     }
-
-  
-    body.raven-app-mode .voice-btn,
-    body.raven-app-mode .voice-call-btn {
-      display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
-      min-width:44px;border-radius:15px;background:#222;color:#fff;
-      border:1px solid #444;box-shadow:inset 0 1px 0 #ffffff12;
-      transition:transform .18s ease,background .18s ease,border-color .18s ease;
+    body.raven-app-mode .bg-glow,
+    body.raven-app-mode header,
+    body.raven-app-mode .hero,
+    body.raven-app-mode .features,
+    body.raven-app-mode .languages,
+    body.raven-app-mode footer { display:none!important; }
+    body.raven-app-mode .demo-section { padding:0!important;min-height:100dvh; }
+    body.raven-app-mode .demo-section > .container { width:100%;max-width:none;height:100dvh; }
+    body.raven-app-mode .chat-card {
+      width:100%;max-width:none;height:100dvh;min-height:0;margin:0;
+      display:flex;flex-direction:column;border:0;border-radius:0;
+      box-shadow:none;background:#000;overflow:hidden;
     }
-    body.raven-app-mode .voice-btn svg,
-    body.raven-app-mode .voice-call-btn svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
-    body.raven-app-mode .voice-btn.listening,
-    body.raven-app-mode .voice-call-btn.active { background:#f1f1f1;color:#050505;border-color:#fff;animation:micPulse 1.2s infinite; }
-    body.raven-app-mode .voice-btn:disabled { opacity:.55; }
-    body.raven-app-mode .chat-body { scroll-behavior:smooth; }
+    body.raven-app-mode .chat-header {
+      flex:0 0 auto;min-height:58px;padding:8px 12px;
+      gap:10px;background:#090909;border-bottom:1px solid #262626;
+    }
+    body.raven-app-mode .chat-menu-btn {
+      width:40px;height:40px;flex:0 0 40px;border-radius:12px;
+      color:#fff;background:#151515;border:1px solid #333;
+    }
+    body.raven-app-mode .chat-title {
+      margin-inline:auto;gap:8px;color:#fff;font-size:.95rem;font-weight:700;
+    }
+    body.raven-app-mode .chat-title img { width:30px;height:30px;border-radius:9px; }
+    body.raven-app-mode .chat-clear {
+      padding:8px 10px;border-radius:11px;background:#151515;
+      border:1px solid #333;color:#fff;font:inherit;font-size:.78rem;
+    }
+    body.raven-app-mode .chat-body {
+      flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;
+      overscroll-behavior:contain;padding:16px 12px 22px;background:#000;
+    }
     body.raven-app-mode .message { max-width:94%; }
-    body.raven-app-mode .bubble { overflow-wrap:anywhere; }
-    @keyframes micPulse { 50% { box-shadow:0 0 0 6px #ffffff18; } }
-
-
-    /* ChatNova native-style Android finish: real app shell, adaptive themes and touch controls */
-    body.raven-app-mode { background:var(--bg)!important; color:var(--text); }
-    html[data-theme="dark"] body.raven-app-mode { --bg:#080a10;--bg-card:#10141e;--bg-soft:#171d29;--text:#f4f6fb;--text-muted:#9ba6b8;--border:rgba(151,130,220,.22);--input-bg:#0d111a; }
-    html[data-theme="light"] body.raven-app-mode { --bg:#f4f6fb;--bg-card:#fff;--bg-soft:#e9edf5;--text:#172033;--text-muted:#667085;--border:rgba(100,85,160,.2);--input-bg:#fff; }
-    html[data-theme="dim"] body.raven-app-mode { --bg:#191c24;--bg-card:#232834;--bg-soft:#2b3240;--text:#edf0f7;--text-muted:#a8afbd;--border:rgba(180,170,220,.2);--input-bg:#1d222d; }
-    html[data-theme="black"] body.raven-app-mode { --bg:#000;--bg-card:#09090d;--bg-soft:#111116;--text:#f7f7fb;--text-muted:#9999a8;--border:rgba(150,120,255,.25);--input-bg:#030306; }
-    body.raven-app-mode[data-accent="violet"] { --primary:#8b5cf6;--primary-hover:#7c3aed;--accent:#c4b5fd; }
-    body.raven-app-mode[data-accent="blue"] { --primary:#3b82f6;--primary-hover:#2563eb;--accent:#7dd3fc; }
-    body.raven-app-mode[data-accent="teal"] { --primary:#0d9488;--primary-hover:#0f766e;--accent:#5eead4; }
-    body.raven-app-mode[data-accent="rose"] { --primary:#e11d48;--primary-hover:#be123c;--accent:#fda4af; }
-    body.raven-app-mode[data-accent="amber"] { --primary:#d97706;--primary-hover:#b45309;--accent:#fcd34d; }
-    body.raven-app-mode[data-accent="green"] { --primary:#16a34a;--primary-hover:#15803d;--accent:#86efac; }
-    body.raven-app-mode header { background:color-mix(in srgb,var(--bg) 94%,transparent)!important;border-bottom:1px solid var(--border)!important; }
-    body.raven-app-mode .chat-card { background:var(--bg)!important;border-color:var(--border)!important;box-shadow:none!important;height:100%!important;min-height:0!important; }
-    body.raven-app-mode .chat-header { background:var(--bg-card)!important;border-bottom:1px solid var(--border)!important; }
-    body.raven-app-mode .chat-title { color:var(--text)!important; }
-    body.raven-app-mode .chat-body { background:var(--bg)!important; }
-    body.raven-app-mode .message.ai .bubble { background:var(--bg-card)!important;color:var(--text)!important;border:1px solid var(--border)!important; }
-    body.raven-app-mode .message.user .bubble { background:color-mix(in srgb,var(--primary) 18%,var(--bg-card))!important;color:var(--text)!important;border:1px solid color-mix(in srgb,var(--primary) 35%,transparent)!important; }
-    body.raven-app-mode .suggestions { background:var(--bg)!important; }
-    body.raven-app-mode .suggestion,body.raven-app-mode .composer-tool { background:var(--bg-soft)!important;color:var(--text)!important;border-color:var(--border)!important; }
-    body.raven-app-mode .composer-tool.active { background:color-mix(in srgb,var(--primary) 22%,var(--bg-card))!important;border-color:var(--primary)!important; }
-    body.raven-app-mode .chat-input-area { background:var(--bg-card)!important;border-top:1px solid var(--border)!important; }
-    body.raven-app-mode .composer-main { background:var(--input-bg)!important;border-color:var(--border)!important; }
-    body.raven-app-mode .chat-input { color:var(--text)!important; }
-    body.raven-app-mode .plus-button,body.raven-app-mode .voice-btn,body.raven-app-mode .voice-call-btn { background:var(--bg-soft)!important;color:var(--text)!important;border-color:var(--border)!important; }
-    body.raven-app-mode .send-btn { background:var(--primary)!important;color:#fff!important; }
-    body.raven-app-mode .voice-btn.listening,body.raven-app-mode .voice-call-btn.active { background:var(--primary)!important;color:#fff!important;border-color:var(--primary)!important; }
-    body.raven-app-mode .raven-sidebar { background:var(--bg-card)!important;border-color:var(--border)!important;color:var(--text)!important; }
-    body.raven-app-mode .sidebar-new-chat { background:var(--primary)!important;color:#fff!important; }
-    body.raven-app-mode .sidebar-bottom button,body.raven-app-mode .conversation-item { color:var(--text)!important;background:var(--bg-soft)!important;border-color:var(--border)!important; }
-    body.raven-app-mode .settings-panel { right:0!important;left:auto!important;transform:translateX(105%);background:var(--bg-card)!important;color:var(--text)!important;border-left:0!important;border-right:1px solid var(--border)!important;padding:calc(1.2rem + env(safe-area-inset-top)) 1rem calc(1.2rem + env(safe-area-inset-bottom))!important;width:min(390px,92vw)!important;z-index:221!important; }
-    body.raven-app-mode .settings-panel.open { transform:translateX(0)!important; }
-    body.raven-app-mode .overlay-settings { z-index:220!important;background:rgba(0,0,0,.58)!important;backdrop-filter:blur(5px); }
-    body.raven-app-mode .settings-panel input,body.raven-app-mode .settings-panel select { accent-color:var(--primary); }
-    body.raven-app-mode .settings-panel .btn-primary { background:var(--primary)!important;color:#fff!important; }
-    body.raven-app-mode .settings-panel .btn-ghost { color:var(--text)!important;border-color:var(--border)!important; }
-    body.raven-app-mode .settings-section-title { color:var(--accent)!important;border-color:var(--border)!important; }
-    body.raven-app-mode #header nav { justify-content:center; }
-    body.raven-app-mode #header .logo { margin-inline:auto; }
-    body.raven-app-mode #header .nav-actions { inset-inline-start:12px; }
-    body.raven-app-mode #openSidebarBtn { display:grid!important;place-items:center;width:42px;height:42px;color:var(--text)!important;background:var(--bg-soft)!important;border:1px solid var(--border)!important; }
-    body.raven-app-mode .chat-menu-btn { color:var(--text)!important;background:var(--bg-soft)!important;border-color:var(--border)!important; }
-    body.raven-app-mode .message-actions { display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0 0 2.4rem; }
-    body.raven-app-mode .message-actions .composer-tool { min-height:34px;padding:.3rem .62rem;font-size:.75rem; }
-    body.raven-app-mode .message-image { max-width:min(100%,320px); }
-    body.raven-app-mode .chat-input { font-size:16px!important; }
-    body.raven-app-mode .raven-sidebar { padding-top:max(1rem,env(safe-area-inset-top));padding-bottom:max(1rem,env(safe-area-inset-bottom)); }
-    body.raven-app-mode .splash-screen { background:var(--bg)!important; }
-    body.raven-app-mode .splash-mark { filter:none!important; }
-    body.raven-app-mode .attachment-preview { color:var(--text)!important;background:var(--bg-soft)!important; }
-    body.raven-app-mode .chat-card,body.raven-app-mode .demo-section,body.raven-app-mode .demo-section>.container { min-height:0!important; }
-    body.raven-app-mode .demo-section { flex:1 1 auto;height:0; }
-    body.raven-app-mode .demo-section>.container { height:100%; }
-    body.raven-app-mode .chat-card { height:100%!important; }
-    body.raven-app-mode .voice-call-btn svg,body.raven-app-mode .voice-btn svg { stroke:currentColor!important; }
-    body.raven-app-mode button { -webkit-tap-highlight-color:transparent;touch-action:manipulation; }
-    body.raven-app-mode .settings-panel h3 { font-size:1.15rem; }
-    @media(max-width:720px) {
-      body.raven-app-mode header { padding-top:calc(.35rem + env(safe-area-inset-top))!important; }
-      body.raven-app-mode .chat-header { min-height:56px;padding:.55rem .65rem!important; }
-      body.raven-app-mode .chat-input-area { padding-bottom:max(.65rem,env(safe-area-inset-bottom))!important; }
-      body.raven-app-mode .settings-panel { width: min(390px,94vw)!important; }
-      body.raven-app-mode .message-actions { margin-inline-start:0; }
+    body.raven-app-mode .message .bubble {
+      max-width:min(86vw,680px);color:#f5f5f5;
+      background:#0b0b0b;border:1px solid #282828;
+      border-radius:17px;line-height:1.85;
     }
-
-
-    /* Final Android polish: compact controls, accessible icon rail, stable branding */
-    body.raven-app-mode .logo img, body.raven-app-mode .avatar.ai img {
-      object-fit:contain!important;background:#111827!important;padding:5px!important;
-      border:1px solid var(--border)!important;border-radius:14px!important;
+    body.raven-app-mode .message.user .bubble {
+      background:#191919;border-color:#393939;color:#fff;
     }
-    body.raven-app-mode .avatar.ai img { width:100%;height:100%; }
-    body.raven-app-mode .message .bubble { font-size:1.04rem;line-height:1.9;font-weight:500; }
-    body.raven-app-mode .message.ai .bubble strong { font-weight:800!important;color:var(--text)!important; }
-    body.raven-app-mode .message-actions {
-      display:flex!important;align-items:center;gap:8px;margin:7px 0 10px 48px!important;
-      padding:0!important;background:transparent!important;
+    body.raven-app-mode .avatar.ai { background:#111;border:1px solid #333; }
+    body.raven-app-mode .suggestions {
+      flex:0 0 auto;padding:7px 10px;background:#000;
+      overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;
     }
-    body.raven-app-mode .message-actions .composer-tool.icon-only {
-      display:grid;place-items:center;width:38px;height:38px;min-height:38px;
-      padding:0!important;border-radius:12px!important;background:transparent!important;
-      border:1px solid transparent!important;color:var(--text-muted)!important;
+    body.raven-app-mode .suggestion {
+      flex:0 0 auto;background:#111;color:#eee;
+      border:1px solid #303030;border-radius:999px;
     }
-    body.raven-app-mode .message-actions .composer-tool.icon-only:active {
-      background:var(--bg-soft)!important;border-color:var(--border)!important;transform:scale(.94);
+    body.raven-app-mode .chat-input-area {
+      flex:0 0 auto;display:flex;flex-direction:column;gap:8px;
+      padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+      background:#080808;border-top:1px solid #252525;
     }
-    body.raven-app-mode .message-actions svg {
-      width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;
-      stroke-linecap:round;stroke-linejoin:round;
+    body.raven-app-mode .composer-tools { flex-wrap:wrap;gap:7px; }
+    body.raven-app-mode .composer-tool {
+      min-height:40px;padding:8px 12px;border-radius:13px;
+      background:#151515;color:#f5f5f5;border:1px solid #353535;
     }
-    body.raven-app-mode .message-actions .success { color:#34d399!important; }
-    body.raven-app-mode .settings-panel select,body.raven-app-mode .settings-panel option,
-    body.raven-app-mode select {
-      font-size:16px!important;font-weight:500!important;line-height:1.35!important;
-      min-height:44px!important;max-width:100%;border-radius:12px!important;
-      background-color:var(--bg-soft)!important;color:var(--text)!important;
+    body.raven-app-mode .composer-tool.active {
+      background:#292929;border-color:#aaa;color:#fff;
     }
-    body.raven-app-mode .settings-panel select {
-      appearance:none;-webkit-appearance:none;padding:10px 40px 10px 14px!important;
-      border:1px solid var(--border)!important;
-      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239ba6b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
-      background-repeat:no-repeat!important;background-position:left 12px center!important;
+    body.raven-app-mode .composer-main {
+      display:flex;align-items:center;gap:7px;width:100%;
+      min-height:58px;padding:6px;border:1px solid #383838;
+      border-radius:19px;background:#111;
     }
-    body.raven-app-mode .settings-panel option { background:#171b25!important;color:#f5f6fb!important; }
-    body.raven-app-mode .typing { display:flex;align-items:center;gap:6px;min-width:52px; }
-    body.raven-app-mode .typing span {
-      width:8px;height:8px;border-radius:50%;background:var(--primary);
-      animation:chatnova-thinking 1.1s infinite ease-in-out!important;
+    body.raven-app-mode .chat-input {
+      flex:1;min-width:0;min-height:42px;padding:8px 6px;
+      background:transparent;border:0;box-shadow:none;color:#fff;
+      font-size:16px;
     }
-    body.raven-app-mode .typing span:nth-child(2){animation-delay:.15s!important}
-    body.raven-app-mode .typing span:nth-child(3){animation-delay:.3s!important}
-    @keyframes chatnova-thinking {0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-7px);opacity:1}}
-    body.raven-app-mode .chat-input-area { padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important; }
-    body.raven-app-mode .chat-input-area .composer-main { min-height:66px;border-radius:22px!important; }
-    body.raven-app-mode .chat-input-area button { flex-shrink:0; }
+    body.raven-app-mode .chat-input:focus { border:0;box-shadow:none; }
+    body.raven-app-mode .composer-main button {
+      width:40px;height:40px;min-width:40px;flex:0 0 40px;
+      display:grid;place-items:center;border-radius:13px;
+      background:#1b1b1b;color:#fff;border:1px solid #3a3a3a;
+    }
+    body.raven-app-mode .send-btn {
+      background:#fff!important;color:#000!important;border:0!important;
+    }
     body.raven-app-mode .send-btn.is-generating {
-      display:grid!important;place-items:center;background:var(--primary)!important;
-      color:#fff!important;font-size:0!important;position:relative;
+      background:#fff!important;color:#000!important;
     }
-    body.raven-app-mode .send-btn.is-generating::after {
-      content:'';width:13px;height:13px;border-radius:3px;background:#fff;
-      animation:chatnova-stop-pulse 1s infinite ease-in-out;
+    body.raven-app-mode .sidebar-backdrop { background:rgba(0,0,0,.68); }
+    body.raven-app-mode .raven-sidebar,
+    body.raven-app-mode .settings-panel {
+      background:#090909;color:#f5f5f5;border-color:#292929;
     }
-    @keyframes chatnova-stop-pulse {0%,100%{transform:scale(.78);opacity:.75}50%{transform:scale(1);opacity:1}}
+    body.raven-app-mode .settings-panel input,
+    body.raven-app-mode .settings-panel select,
+    body.raven-app-mode .settings-panel textarea {
+      background:#141414!important;color:#fff!important;border-color:#383838!important;
+    }
+    body.raven-app-mode [hidden] { display:none!important; }
     @media(max-width:720px) {
-      body.raven-app-mode .message-actions { margin-inline-start:42px!important; }
-      body.raven-app-mode .message .bubble { max-width:min(82vw,560px); }
-      body.raven-app-mode .logo img { width:42px;height:42px; }
+      body.raven-app-mode .chat-header { padding-inline:8px; }
+      body.raven-app-mode .chat-clear { font-size:.72rem;padding:7px 8px; }
+      body.raven-app-mode .chat-body { padding:13px 9px 18px; }
+      body.raven-app-mode .message .bubble { max-width:min(86vw,560px); }
+      body.raven-app-mode .chat-input-area { padding-inline:8px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      body.raven-app-mode *,body.raven-app-mode *::before,body.raven-app-mode *::after {
+        animation-duration:.01ms!important;transition-duration:.01ms!important;
+      }
     }
 
   </style>
@@ -2273,7 +2197,7 @@
     }
   
     // Preserve the monochrome choice on every visit; legacy accent settings no longer recolor the interface.
-    document.documentElement.dataset.theme = localStorage.getItem('raven_theme') || 'dark';
+    document.documentElement.dataset.theme = IS_NATIVE_APP ? 'dark' : (localStorage.getItem('raven_theme') || 'dark');
     document.body.dataset.accent='mono';
     const monoThemeSelect=document.getElementById('themeModeSelect');
     if(monoThemeSelect){monoThemeSelect.value=localStorage.getItem('raven_theme')||'dark';}
