@@ -47,7 +47,7 @@ jobs:
           cp chatnova-symbol.svg www/chatnova-symbol.svg
           cp raven-mark.svg www/raven-mark.svg
           cp manifest.webmanifest www/
-          cp sw.js www/manifest.webmanifest
+          cp sw.js www/sw.js
 
       - name: Generate Android project
         run: npx cap add android
