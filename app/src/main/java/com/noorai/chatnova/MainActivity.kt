@@ -48,7 +48,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Image as ImageIcon
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -500,7 +500,7 @@ private fun ChatNovaApp() {
             Text("إضافة إلى المحادثة",fontSize=18.sp,fontWeight=FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                AttachTile("الصور",Icons.Default.Image,Modifier.weight(1f)) { showAttach=false;imagePicker.launch("image/*") }
+                AttachTile("الصور",Icons.Default.ImageIcon,Modifier.weight(1f)) { showAttach=false;imagePicker.launch("image/*") }
                 AttachTile("الفيديو",Icons.Default.VideoLibrary,Modifier.weight(1f)) { showAttach=false;videoPicker.launch("video/*") }
                 AttachTile("الملفات",Icons.Default.Description,Modifier.weight(1f)) { showAttach=false;filePicker.launch(arrayOf("text/*","application/json","application/pdf","text/csv")) }
             }
