@@ -37,6 +37,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Install system image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin imagemagick
+
       - name: Install dependencies
         run: npm install
 
@@ -54,6 +59,38 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Generate ChatNova Android launcher icons
+        run: |
+          set -e
+          RES="android/app/src/main/res"
+          mkdir -p "$RES"/mipmap-mdpi "$RES"/mipmap-hdpi "$RES"/mipmap-xhdpi "$RES"/mipmap-xxhdpi "$RES"/mipmap-xxxhdpi "$RES"/mipmap-anydpi-v26 "$RES"/drawable "$RES"/values
+          rsvg-convert -w 432 -h 432 chatnova-symbol.svg -o /tmp/chatnova-source.png
+          convert -size 432x432 xc:black /tmp/chatnova-source.png -resize 300x300 -gravity center -composite "$RES/drawable/ic_launcher_foreground.png"
+          cat > "$RES/drawable/ic_launcher_background.xml" <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="#000000"/>
+          </shape>
+          EOF
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher_round.xml" <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $spec
+            dir="$RES/mipmap-$1"
+            size="$2"
+            rsvg-convert -w "$size" -h "$size" chatnova-symbol.svg -o "$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+          done
 
       - name: Build debug APK
         working-directory: android
