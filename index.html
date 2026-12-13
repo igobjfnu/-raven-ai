@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <title>ChatNova | مساعدك الذكي</title>
   <meta name="description" content="ChatNova من Noorai، مساعد ذكي للمحادثة والكتابة والتعلّم والبرمجة." />
-  <link rel="icon" href="/chatnova-symbol.svg" type="image/svg+xml" />
+  <link rel="icon" href="/logo.jpg" type="image/svg+xml" />
   <style>
     :root, [data-theme="dark"] {
       --bg: #070b14;
@@ -754,7 +754,7 @@
     body.raven-app-mode .sidebar-new-chat { background:#eee;color:#050505;border-radius:13px; }
     body.raven-app-mode .sidebar-bottom button, body.raven-app-mode .conversation-item { border-radius:12px; }
     body.raven-app-mode .splash-screen { background:#000; }
-    body.raven-app-mode .splash-mark { filter:grayscale(1); }
+    body.raven-app-mode .splash-mark { filter:none; }
     @media(max-width:720px) {
       body.raven-app-mode .chat-card { height:calc(100dvh - 112px); }
       body.raven-app-mode .chat-body { padding:.9rem .65rem; }
@@ -961,7 +961,7 @@
 
   <div class="splash-screen" id="splashScreen" aria-label="ChatNova by Noorai">
     <div class="splash-orbit orbit-one"></div><div class="splash-orbit orbit-two"></div>
-    <div class="splash-mark"><img src="/chatnova-symbol.svg" alt="ChatNova" /></div>
+    <div class="splash-mark"><img src="/logo.jpg" alt="ChatNova" /></div>
     <div class="splash-name">ChatNova</div>
     <div class="splash-by">ذكاء اصطناعي من <strong>Noorai</strong></div>
     <div class="splash-loader"><span></span></div>
@@ -1058,7 +1058,7 @@
     <div class="container">
       <nav>
         <a href="#demo" class="logo">
-          <span class="brand-mark" aria-hidden="true"><img src="/chatnova-symbol.svg" alt="" /></span>
+          <span class="brand-mark" aria-hidden="true"><img src="/logo.jpg" alt="" /></span>
           <span class="brand-word">ChatNova <small>BY NOORAI</small></span>
         </a>
         <ul class="nav-links">
@@ -1103,7 +1103,7 @@
         <div class="chat-header">
           <button class="chat-menu-btn" id="openSidebarBtn" type="button" aria-label="القائمة">☰</button>
 <div class="chat-title">
-            <img src="/chatnova-symbol.svg" alt="" />
+            <img src="/logo.jpg" alt="" />
             محادثة مع ChatNova
             
           </div>
@@ -1113,7 +1113,7 @@
         </div>
         <div class="chat-body" id="chatBody">
           <div class="message ai">
-            <div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div>
+            <div class="avatar ai"><img src="/logo.jpg" alt="" /></div>
             <div class="bubble">
               هلا بيك! 👋 أنا <strong>ChatNova</strong>، مساعدك الذكي من شركة <strong>Noorai</strong>.<br />
               أگدر أساعدك بالكتابة والبرمجة والترجمة والتعلّم والتحليل والأفكار. احچي وياي بطريقتك، ونبدأ سوه. ✨
@@ -1491,7 +1491,7 @@
           bubble.appendChild(caption);
         }
       } else {
-        msg.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
+        msg.innerHTML = '<div class="avatar ai"><img src="/logo.jpg" alt="" /></div><div class="bubble">' + formatText(text) + '</div>';
         if (generatedImage) {
           const image = document.createElement('img'); image.className='message-image generated-image';
           image.src=generatedImage; image.alt='الصورة التي أنشأها ChatNova'; image.loading='lazy';
@@ -1610,7 +1610,7 @@
       const el = document.createElement('div');
       el.className = 'message ai';
       el.id = 'typingIndicator';
-      el.innerHTML = '<div class="avatar ai"><img src="/chatnova-symbol.svg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+      el.innerHTML = '<div class="avatar ai"><img src="/logo.jpg" alt="" /></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
       if (localStorage.getItem('raven_typing_animation') === 'off') el.querySelectorAll('.typing span').forEach(dot => dot.style.animation = 'none');
       chatBody.appendChild(el);
       chatBody.scrollTop = chatBody.scrollHeight;
@@ -2115,7 +2115,7 @@
     function startNewConversation() {
       saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
       messages = [messages[0]]; localStorage.removeItem(CHAT_STORAGE_KEY);
-      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/chatnova-symbol.svg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
+      chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/logo.jpg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
       hideSuggestions(); renderConversationList(); closeSidebar();
     }
     function openSidebar() { document.getElementById('ravenSidebar').classList.add('open'); document.getElementById('sidebarBackdrop').classList.add('show'); renderConversationList(); }
