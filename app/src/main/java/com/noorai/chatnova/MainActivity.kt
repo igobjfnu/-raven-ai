@@ -396,7 +396,7 @@ private fun ChatNovaApp() {
                         },
                         navigationIcon={ IconButton(onClick={scope.launch { drawerState.open() }}) { Icon(Icons.Default.Menu,"القائمة",tint=Color.White) } },
                         actions={
-                            IconButton(onClick={newChat}) { Icon(Icons.Default.Add,"محادثة جديدة",tint=Color.White) }
+                            IconButton(onClick={ { newChat() } }) { Icon(Icons.Default.Add,"محادثة جديدة",tint=Color.White) }
                             IconButton(onClick={voiceCall=true;voiceStatus="اضغط المايك وابدأ الكلام"}) { Icon(Icons.Default.Call,"محادثة صوتية",tint=Cyan) }
                         },
                         colors=TopAppBarDefaults.topAppBarColors(containerColor=AppBg,titleContentColor=Color.White)
@@ -425,7 +425,7 @@ private fun ChatNovaApp() {
                                 textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=15.sp,textDirection=TextDirection.ContentOrRtl),
                                 decorationBox={ inner -> if(text.isEmpty()) Text("اكتب رسالتك إلى ChatNova...",color=Color.Gray,fontSize=14.sp); inner() }
                             )
-                            IconButton(onClick={startVoiceTurn}) { Icon(Icons.Default.Mic,"تحدث",tint=Cyan) }
+                            IconButton(onClick={ { startVoiceTurn() } }) { Icon(Icons.Default.Mic,"تحدث",tint=Cyan) }
                             IconButton(enabled=!busy,onClick={scope.launch { sendChatMessage(text,activeId,chats,providerMode,deepThinking,professorMode,imageData,attachmentNote,{busy=it},{error=it},{id,list->updateThread(id,list)},{}) ; text="";imageData="";attachmentLabel="";attachmentNote="" }}) {
                                 if(busy) CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Icon(Icons.Default.ArrowUpward,"إرسال",tint=Color.White)
                             }
