@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/smart-ai-router
+      - feature/chatnova-web-black-white-capacitor
     paths:
       - "src/index.js"
       - "index.html"
