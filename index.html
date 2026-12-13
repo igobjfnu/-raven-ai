@@ -471,7 +471,7 @@
       color: #bda2ff; background: linear-gradient(145deg,rgba(139,92,246,.2),rgba(69,217,237,.06));
       border: 1px solid rgba(184,155,255,.35); box-shadow: 0 0 65px rgba(139,92,246,.28), inset 0 0 28px rgba(139,92,246,.12);
       animation: markEntrance 1.1s cubic-bezier(.2,.8,.2,1) both, markFloat 3s ease-in-out 1.1s infinite; }
-    .splash-mark svg { width: 82px; height: 82px; }
+    .splash-mark svg, .splash-mark img { width:82px; height:82px; object-fit:contain; display:block; }
     @keyframes markEntrance { from { opacity:0; transform: translateY(24px) scale(.72) rotate(-12deg); } to { opacity:1; transform:none; } }
     @keyframes markFloat { 50% { transform: translateY(-8px); } }
     .splash-orbit { position:absolute; width:230px; height:230px; border:1px solid rgba(167,139,250,.13); border-radius:50%; animation: orbitSpin 9s linear infinite; }
