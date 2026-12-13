@@ -1,8 +1,10 @@
 package com.noorai.chatnova
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas as AndroidCanvas
@@ -12,9 +14,14 @@ import android.graphics.RectF
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.speech.RecognizerIntent
+import android.speech.RecognitionListener
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
 import android.graphics.pdf.PdfRenderer
 import androidx.activity.ComponentActivity
@@ -245,14 +252,66 @@ private fun ChatNovaApp() {
             }
         }
     }
-    val voicePicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val words=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if(!words.isNullOrBlank()) {
-            voiceStatus="جاري إرسال كلامك..."
-            scope.launch { sendChatMessage(words,activeId,chats,providerMode,deepThinking,professorMode,imageData,attachmentNote,{busy=it},{error=it},{id,list->updateThread(id,list)},{reply->
-                if(voiceCall) { voiceStatus="رد ChatNova الصوتي"; tts?.speak(reply,TextToSpeech.QUEUE_FLUSH,null,"chatnova-live-reply") }
-            }) }
-        } else voiceStatus="ما التقطت كلام واضح. جرّب مرة ثانية."
+    var voiceListening by remember { mutableStateOf(false) }
+    val speechRecognizer=remember {
+        if(SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
+    }
+    val speechIntent=remember(context) {
+        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-IQ")
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,false)
+    }
+    val micPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if(granted) {
+            voiceCall=true;voiceStatus="أسمعك..."
+            runCatching { speechRecognizer?.startListening(speechIntent) }
+                .onFailure { voiceStatus="تعذر تشغيل المايك على هذا الجهاز." }
+        } else voiceStatus="لازم تسمح باستخدام المايك حتى تبدأ المحادثة الصوتية."
+    }
+    DisposableEffect(speechRecognizer) {
+        speechRecognizer?.setRecognitionListener(object:RecognitionListener {
+            override fun onReadyForSpeech(params:Bundle?) { voiceListening=true;voiceStatus="أسمعك... احچي هسه" }
+            override fun onBeginningOfSpeech() { voiceStatus="دا أسمع كلامك..." }
+            override fun onRmsChanged(rmsdB:Float) {}
+            override fun onBufferReceived(buffer:ByteArray?) {}
+            override fun onEndOfSpeech() { voiceListening=false;voiceStatus="جاري فهم كلامك..." }
+            override fun onError(error:Int) {
+                voiceListening=false
+                if(voiceCall) voiceStatus="ما التقطت كلام واضح. اضغط المايك للمحاولة مرة ثانية."
+            }
+            override fun onResults(results:Bundle?) {
+                voiceListening=false
+                val words=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if(words.isNotBlank() && voiceCall) {
+                    voiceStatus="ChatNova يجهّز الرد..."
+                    scope.launch {
+                        sendChatMessage(words,activeId,chats,providerMode,deepThinking,professorMode,"","",{busy=it},{error=it},{id,list->updateThread(id,list)},{reply->
+                            voiceStatus="ChatNova يرد عليك بصوت..."
+                            tts?.speak(reply,TextToSpeech.QUEUE_FLUSH,null,"chatnova-live-reply")
+                        })
+                    }
+                } else if(voiceCall) voiceStatus="ما التقطت كلام واضح. جرّب مرة ثانية."
+            }
+            override fun onPartialResults(partialResults:Bundle?) {}
+            override fun onEvent(eventType:Int,params:Bundle?) {}
+        })
+        onDispose { runCatching { speechRecognizer?.cancel();speechRecognizer?.destroy() } }
+    }
+    DisposableEffect(tts) {
+        tts?.setOnUtteranceProgressListener(object:UtteranceProgressListener() {
+            override fun onStart(utteranceId:String?) {}
+            override fun onError(utteranceId:String?) {}
+            override fun onDone(utteranceId:String?) {
+                if(utteranceId=="chatnova-live-reply") Handler(Looper.getMainLooper()).post {
+                    if(voiceCall) {
+                        voiceStatus="أسمعك... تگدر تكمل"
+                        runCatching { speechRecognizer?.startListening(speechIntent) }
+                    }
+                }
+            }
+        })
+        onDispose { tts?.setOnUtteranceProgressListener(null) }
     }
     val saveTextLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri:Uri? ->
         if(uri!=null) {
@@ -265,12 +324,14 @@ private fun ChatNovaApp() {
 
     fun startVoiceTurn() {
         voiceCall=true
-        voiceStatus="استمع إليك..."
-        val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-IQ")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT,"احچي ويا ChatNova")
-        try { voicePicker.launch(intent) } catch(_:Exception) { voiceStatus="التعرّف الصوتي غير متاح على هذا الجهاز." }
+        if(speechRecognizer==null) { voiceStatus="خدمة التعرّف الصوتي غير متاحة على هذا الجهاز."; return }
+        if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            voiceStatus="أسمعك..."
+            runCatching { speechRecognizer.startListening(speechIntent) }
+                .onFailure { voiceStatus="تعذر تشغيل المايك. حاول مرة ثانية." }
+        }
     }
 
     MaterialTheme(colorScheme=darkColorScheme(primary=Accent,background=AppBg,surface=Panel,onSurface=Color.White)) {
@@ -477,11 +538,11 @@ private fun ChatNovaApp() {
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(voiceStatus,color=Cyan,textAlign=TextAlign.Center)
-                Text("اضغط المايك للكلام، وبعد رد ChatNova تگدر تكمل جولة ثانية.",fontSize=12.sp,color=Color.Gray,textAlign=TextAlign.Center,modifier=Modifier.padding(top=8.dp))
+                Text("احچي بشكل طبيعي، وChatNova يسمعك ويرد بصوت، وبعدها يرجع يستمع إلك.",fontSize=12.sp,color=Color.Gray,textAlign=TextAlign.Center,modifier=Modifier.padding(top=8.dp))
             }
         },
-        confirmButton={ TextButton(onClick={startVoiceTurn}) { Icon(Icons.Default.Mic,null); Spacer(Modifier.width(5.dp)); Text("تحدث") } },
-        dismissButton={ TextButton(onClick={voiceCall=false;tts?.stop()}) { Text("إنهاء المكالمة") } }
+        confirmButton={ TextButton(onClick={ if(voiceListening) { speechRecognizer?.stopListening();voiceListening=false } else startVoiceTurn() }) { Icon(Icons.Default.Mic,null); Spacer(Modifier.width(5.dp)); Text(if(voiceListening) "إيقاف الاستماع" else "ابدأ الكلام") } },
+        dismissButton={ TextButton(onClick={voiceCall=false;voiceListening=false;speechRecognizer?.cancel();tts?.stop()}) { Text("إنهاء المكالمة") } }
     )
 
     if(settings) AlertDialog(
