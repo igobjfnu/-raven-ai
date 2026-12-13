@@ -5,8 +5,13 @@ on:
   push:
     branches:
       - main
+      - feature/chatnova-web-black-white-capacitor
     paths:
       - "index.html"
+      - "manifest.webmanifest"
+      - "chatnova-symbol.svg"
+      - "raven-mark.svg"
+      - "sw.js"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/build-chatnova-apk.yml"
@@ -41,7 +46,8 @@ jobs:
           cp index.html www/index.html
           cp chatnova-symbol.svg www/chatnova-symbol.svg
           cp raven-mark.svg www/raven-mark.svg
-          cp manifest.webmanifest www/manifest.webmanifest
+          cp manifest.webmanifest www/
+          cp sw.js www/manifest.webmanifest
 
       - name: Generate Android project
         run: npx cap add android
