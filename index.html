@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#080a14" />
+  <meta name="theme-color" content="#080808" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -912,7 +912,50 @@
     }
 
   </style>
-</head>
+<style id="chatnova-monochrome">
+  /* ChatNova monochrome refresh */
+  :root,[data-theme="dark"],[data-theme="dim"],[data-theme="black"] {
+    --bg:#080808;--bg-card:#111111;--bg-soft:#191919;--primary:#f5f5f5;
+    --primary-hover:#d7d7d7;--accent:#a8a8a8;--text:#f4f4f4;--text-muted:#a1a1a1;
+    --border:rgba(255,255,255,.16);--success:#d7d7d7;--shadow:0 24px 70px rgba(0,0,0,.5);--input-bg:#0d0d0d;
+  }
+  [data-theme="light"] {
+    --bg:#f7f7f7;--bg-card:#fff;--bg-soft:#ededed;--primary:#111;
+    --primary-hover:#333;--accent:#555;--text:#111;--text-muted:#666;
+    --border:rgba(0,0,0,.14);--success:#333;--shadow:0 20px 50px rgba(0,0,0,.09);--input-bg:#fff;
+  }
+  .bg-glow,body::before,.hero::before {background:none!important;opacity:0!important}
+  header {background:color-mix(in srgb,var(--bg) 94%,transparent)!important;border-bottom-color:var(--border)!important}
+  .logo img,.chat-title img,.avatar.ai,.brand-mark,.splash-mark {box-shadow:none!important}
+  .icon-btn:hover,.mobile-menu a:hover,.suggestion:hover,.chat-clear:hover,.feature-card:hover {background:rgba(128,128,128,.12)!important}
+  .btn-primary,.send-btn,.back-top {background:var(--primary)!important;color:var(--bg)!important;box-shadow:none!important}
+  .btn-primary:hover,.send-btn:hover {background:var(--primary-hover)!important}
+  .message.user .bubble {background:rgba(128,128,128,.16)!important;border-color:var(--border)!important}
+  .message.ai .bubble,.chat-card {background:var(--bg-card)!important;border-color:var(--border)!important}
+  .suggestion,.badge,.feature-icon,.user-badge {color:var(--text)!important;background:rgba(128,128,128,.12)!important;border-color:var(--border)!important}
+  .hero h1,.stat strong {background:none!important;-webkit-text-fill-color:var(--text)!important;color:var(--text)!important;text-shadow:none!important}
+  .splash-screen {background:var(--bg)!important}
+  .splash-mark,.brand-mark {color:var(--text)!important;background:#171717!important;border-color:var(--border)!important}
+  .splash-name,.splash-by strong {color:var(--text)!important}
+  .splash-by,.splash-welcome {color:var(--text-muted)!important}
+  .splash-orbit {border-color:var(--border)!important}
+  .splash-orbit::after {background:#ddd!important;box-shadow:none!important}
+  .splash-loader span {background:#ddd!important}
+  .chat-card {box-shadow:var(--shadow)!important}
+  .message-image,.attachment-image-preview {cursor:zoom-in;max-width:min(100%,520px);max-height:420px;object-fit:contain}
+  .message-actions {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
+  .message-actions .composer-tool {border:1px solid var(--border);background:var(--bg-soft);color:var(--text);border-radius:9px;padding:.35rem .55rem}
+  .file-preview-btn {border:1px solid var(--border);background:var(--bg-soft);color:var(--text);border-radius:9px;padding:.3rem .6rem;font:inherit;cursor:pointer}
+  .viewer-overlay {position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;padding:16px}
+  .viewer-overlay.open {display:flex}
+  .viewer-panel {width:min(920px,100%);max-height:90dvh;overflow:auto;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:14px}
+  .viewer-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .viewer-head button,.viewer-save {background:var(--bg-soft);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:7px 12px}
+  .viewer-image {display:block;max-width:100%;max-height:75dvh;margin:auto;object-fit:contain}
+  .viewer-editor {width:100%;min-height:55dvh;resize:vertical;background:var(--input-bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;direction:auto}
+  .viewer-frame {width:100%;height:72dvh;border:0;background:#fff;border-radius:10px}
+  @media(max-width:720px){.chat-card{height:calc(100dvh - 100px)}.viewer-panel{padding:10px}.viewer-image{max-height:68dvh}}
+</style>\n</head>
 <body>
   <div class="bg-glow"></div>
 
@@ -1665,16 +1708,27 @@
       const file = attachmentInput.files && attachmentInput.files[0];
       if (!file) return;
       if (file.type.startsWith('image/')) {
-        alert('وصل اختيار الصورة. تحليل الصور يحتاج ربط نموذج يدعم الرؤية، وهذا الربط غير مفعّل حالياً. ما راح أدّعي أن ChatNova حلّلها.');
-        attachmentInput.value = '';
+        if (file.size > 3 * 1024 * 1024) { alert('حجم الصورة لازم يكون أقل من 3 ميغابايت.'); attachmentInput.value=''; return; }
+        try {
+          window.ravenPendingImage = await new Promise((resolve,reject) => { const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result)); reader.onerror=reject; reader.readAsDataURL(file); });
+          attachmentPreview.hidden=false; attachmentPreview.textContent='';
+          const img=document.createElement('img'); img.className='attachment-image-preview'; img.src=window.ravenPendingImage; img.alt='معاينة الصورة قبل الإرسال'; attachmentPreview.appendChild(img);
+          const label=document.createElement('span'); label.textContent=' 🖼️ '+file.name+' · جاهزة للإرسال'; attachmentPreview.appendChild(label);
+          const remove=document.createElement('button'); remove.type='button'; remove.textContent='إزالة'; remove.addEventListener('click',clearAttachment); attachmentPreview.appendChild(remove);
+        } catch(error) { alert('تعذر تجهيز الصورة.'); }
+        attachmentInput.value='';
         return;
+      }
+      if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+        if (file.size > 12 * 1024 * 1024) { alert('ملف PDF أكبر من 12 ميغابايت.'); attachmentInput.value=''; return; }
+        const url=URL.createObjectURL(file); attachmentPreview.hidden=false; attachmentPreview.textContent='';
+        const label=document.createElement('span'); label.textContent='📄 '+file.name+' · معاينة PDF'; attachmentPreview.appendChild(label);
+        const preview=document.createElement('button'); preview.type='button'; preview.className='file-preview-btn'; preview.textContent='عرض الملف'; preview.addEventListener('click',()=>openFilePreview('PDF · '+file.name,url,false)); attachmentPreview.appendChild(preview);
+        const remove=document.createElement('button'); remove.type='button'; remove.textContent='إزالة'; remove.addEventListener('click',clearAttachment); attachmentPreview.appendChild(remove);
+        attachmentInput.value=''; return;
       }
       const allowed = /\.(txt|md|csv|json|js|py|html|css|xml|log)$/i.test(file.name);
-      if (!allowed) {
-        alert('حالياً أگدر أقرأ الملفات النصية والبرمجية فقط.');
-        attachmentInput.value = '';
-        return;
-      }
+      if (!allowed) { alert('حالياً المعاينة والقراءة متاحتان للصور وPDF والملفات النصية والبرمجية.'); attachmentInput.value=''; return; }
       if (file.size > 100 * 1024) {
         alert('الملف أكبر من 100 كيلوبايت. اختَر ملفاً أصغر حالياً.');
         attachmentInput.value = '';
@@ -1691,6 +1745,8 @@
         attachedName = file.name;
         attachmentPreview.hidden = false;
         attachmentPreview.textContent = '📎 ' + file.name + ' · جاهز للإرسال';
+        const previewFile = document.createElement('button'); previewFile.type='button'; previewFile.className='file-preview-btn'; previewFile.textContent='معاينة وتعديل';
+        previewFile.addEventListener('click',()=>openFilePreview(file.name,attachedText,true)); attachmentPreview.appendChild(previewFile);
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.textContent = 'إزالة';
@@ -1700,6 +1756,19 @@
         alert('ما كدرت أقرأ هذا الملف.');
       }
     });
+    const viewer=document.getElementById('chatnovaViewer'), viewerContent=document.getElementById('viewerContent'), viewerTitle=document.getElementById('viewerTitle'), viewerSave=document.getElementById('viewerSave');
+    let viewerEditTarget=null;
+    function openFilePreview(title,content,editable) {
+      viewerTitle.textContent=title; viewerContent.textContent=''; viewerEditTarget=editable?content:null;
+      if (typeof content==='string' && content.startsWith('blob:')) { const frame=document.createElement('iframe'); frame.className='viewer-frame'; frame.src=content; viewerContent.appendChild(frame); viewerSave.hidden=true; }
+      else { const area=document.createElement(editable?'textarea':'pre'); if(editable){area.className='viewer-editor';area.value=content;} else {area.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:70dvh;overflow:auto';area.textContent=content;} viewerContent.appendChild(area); viewerSave.hidden=!editable; }
+      viewer.classList.add('open');
+    }
+    function closeViewer(){viewer.classList.remove('open');viewerContent.textContent='';viewerEditTarget=null;}
+    document.getElementById('viewerClose').addEventListener('click',closeViewer);
+    viewer.addEventListener('click',e=>{if(e.target===viewer)closeViewer();});
+    viewerSave.addEventListener('click',()=>{const area=viewerContent.querySelector('textarea');if(area){attachedText=area.value;viewerEditTarget=attachedText;closeViewer();const label=attachmentPreview.querySelector('span');if(label)label.textContent='📎 '+attachedName+' · تم تعديل المحتوى';}});
+    document.addEventListener('click',e=>{const img=e.target.closest('.message-image,.attachment-image-preview');if(!img)return;viewerTitle.textContent=img.alt||'معاينة الصورة';viewerContent.textContent='';const large=document.createElement('img');large.className='viewer-image';large.src=img.src;large.alt=img.alt||'صورة';viewerContent.appendChild(large);viewerSave.hidden=true;viewer.classList.add('open');});
     function clearAttachment() {
       attachedText = '';
       attachedName = '';
@@ -2184,6 +2253,12 @@
     } else {
       revealTargets.forEach(el => el.classList.add('is-visible'));
     }
-  </script>
-</body>
+  
+    // Preserve the monochrome choice on every visit; legacy accent settings no longer recolor the interface.
+    document.documentElement.dataset.theme = localStorage.getItem('raven_theme') || 'dark';
+    document.body.dataset.accent='mono';
+    const monoThemeSelect=document.getElementById('themeModeSelect');
+    if(monoThemeSelect){monoThemeSelect.value=localStorage.getItem('raven_theme')||'dark';}
+</script>
+<div class="viewer-overlay" id="chatnovaViewer" role="dialog" aria-modal="true" aria-label="عارض المرفقات"><div class="viewer-panel"><div class="viewer-head"><strong id="viewerTitle">معاينة</strong><div><button type="button" id="viewerSave" class="viewer-save" hidden>حفظ التعديل</button> <button type="button" id="viewerClose">إغلاق</button></div></div><div id="viewerContent"></div></div></div>\n</body>
 </html>
