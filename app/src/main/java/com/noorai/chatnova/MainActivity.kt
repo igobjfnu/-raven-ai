@@ -23,6 +23,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
+import android.view.View
 import android.graphics.pdf.PdfRenderer
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -158,7 +159,13 @@ private fun pdfFirstPage(context:android.content.Context,uri:Uri):String {
 }
 
 class MainActivity:ComponentActivity() {
-    override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); setContent { ChatNovaApp() } }
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor=android.graphics.Color.WHITE
+        window.navigationBarColor=android.graphics.Color.WHITE
+        window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        setContent { ChatNovaApp() }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
