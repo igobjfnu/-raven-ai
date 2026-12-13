@@ -13,10 +13,10 @@
   "theme_color": "#080808",
   "icons": [
     {
-      "src": "/chatnova-symbol.svg",
+      "src": "/logo.jpg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/jpeg",
+      "purpose": "any"
     }
   ]
 }
