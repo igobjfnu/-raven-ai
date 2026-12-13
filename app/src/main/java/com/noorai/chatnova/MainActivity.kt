@@ -154,7 +154,7 @@ private fun ChatNovaApp() {
                             color=if(message.role=="user") Color(0xFF26334B) else Color(0xFF111827),
                             shape=RoundedCornerShape(18.dp)
                         ) {
-                            Column(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp)) {
+                            Column((if(message.role=="assistant") Modifier.fillMaxWidth() else Modifier.wrapContentWidth()).padding(horizontal=14.dp,vertical=12.dp)) {
                                 Text(message.text,modifier=Modifier.fillMaxWidth(),color=Color.White,fontSize=16.sp,lineHeight=25.sp,textDirection=TextDirection.ContentOrRtl,textAlign=TextAlign.Start)
                                 if(message.image.isNotBlank()) ChatImage(message.image)
                                 if(message.generated.isNotBlank()) ChatImage(message.generated)
