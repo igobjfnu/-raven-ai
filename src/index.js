@@ -22,6 +22,15 @@ const modelFor = (provider, env) => provider === "gemini"
   ? (env.GEMINI_MODEL?.trim() || MODELS.gemini)
   : (env.GROQ_MODEL?.trim() || MODELS.groq);
 
+function friendlyProviderError(provider, status) {
+  if (status === 429) return provider === "Gemini"
+    ? "وصل Gemini إلى حد الاستخدام المتاح لهذا الحساب حالياً. جرّب لاحقاً أو استخدم الوضع التلقائي لمتابعة المحادثة عبر مزوّد آخر."
+    : "وصل Groq إلى حد الطلبات المؤقت. انتظر قليلاً أو استخدم الوضع التلقائي.";
+  if (status === 503 || status === 502) return provider + " مشغول حالياً أو غير متاح مؤقتاً. جرّب الوضع التلقائي أو أعد المحاولة لاحقاً.";
+  if (status === 401 || status === 403) return "تعذر التحقق من مفتاح " + provider + ". راجع السر المحفوظ في Cloudflare دون مشاركته مع أي شخص.";
+  return "تعذر إكمال الطلب عبر " + provider + " (رمز " + status + "). جرّب الوضع التلقائي أو أعد المحاولة لاحقاً.";
+}
+
 function normalizeMessages(input) {
   if (!Array.isArray(input) || !input.length) throw new Error("لم تصل رسائل المحادثة بشكل صحيح.");
   const valid = input.filter(m => m && ["system", "user", "assistant"].includes(m.role) &&
@@ -87,7 +96,7 @@ async function callGemini(messages, env, imageData = "") {
   );
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error?.message || "فشل اتصال Gemini (" + response.status + ").");
+    const error = new Error(friendlyProviderError("Gemini", response.status));
     error.status = response.status;
     throw error;
   }
@@ -117,7 +126,7 @@ async function callGroq(messages, env, imageData = "") {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.error?.message || "فشل اتصال Groq (" + response.status + ").");
+    const error = new Error(friendlyProviderError("Groq", response.status));
     error.status = response.status;
     throw error;
   }
@@ -143,7 +152,7 @@ async function generateGeminiImage(prompt, env) {
     90000
   );
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) return json({ error: data.error?.message || "فشل توليد الصورة عبر Gemini (" + response.status + ")." }, response.status);
+  if (!response.ok) return json({ error: friendlyProviderError("Gemini", response.status), provider: "Gemini Image", task: "image" }, response.status);
   const parts = data.candidates?.[0]?.content?.parts || [];
   const image = parts.find(p => p.inlineData?.data);
   if (!image) {
