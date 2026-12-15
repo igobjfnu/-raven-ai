@@ -1,4 +1,4 @@
-const CACHE_NAME = "chatnova-noorai-shell-v2";
+const CACHE_NAME = "chatnova-noorai-shell-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/raven-mark.svg", "/logo.jpg"];
 
 self.addEventListener("install", event => {
@@ -16,6 +16,10 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/.netlify/functions/")) return;
+  if (url.pathname === "/version.json") {
+    event.respondWith(fetch(request, { cache: "no-store" }));
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
