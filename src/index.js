@@ -34,11 +34,29 @@ function friendlyProviderError(provider, status) {
 function normalizeMessages(input) {
   if (!Array.isArray(input) || !input.length) throw new Error("لم تصل رسائل المحادثة بشكل صحيح.");
   const valid = input.filter(m => m && ["system", "user", "assistant"].includes(m.role) &&
-    typeof m.content === "string" && m.content.length <= 12000);
+    typeof m.content === "string" && m.content.trim());
   if (!valid.length) throw new Error("ماكو رسائل نصية صالحة لإرسالها.");
+
+  // Bound the complete prompt, not just each message, to avoid oversized provider requests (HTTP 413).
   const system = valid.find(m => m.role === "system");
-  const recent = valid.filter(m => m.role !== "system").slice(-(system ? 21 : 22));
-  return [...(system ? [system] : []), ...recent].map(m => ({ role: m.role, content: m.content }));
+  const systemText = system ? system.content.slice(0, 5000) : "";
+  const history = valid.filter(m => m.role !== "system").slice(-22);
+  const maxTotalChars = 26000;
+  const maxLatestChars = 12000;
+  const output = [];
+  let remaining = maxTotalChars - systemText.length;
+
+  for (let i = history.length - 1; i >= 0 && remaining > 0; i--) {
+    const message = history[i];
+    const perMessageLimit = i === history.length - 1 ? maxLatestChars : 7000;
+    const content = message.content.slice(-Math.min(perMessageLimit, remaining));
+    if (!content.trim()) continue;
+    output.unshift({ role: message.role, content });
+    remaining -= content.length;
+  }
+
+  if (!output.length) throw new Error("رسالة المحادثة فارغة بعد اختصار السياق.");
+  return [...(systemText ? [{ role: "system", content: systemText }] : []), ...output];
 }
 
 function classifyTask(text, imageData) {
@@ -204,7 +222,7 @@ async function handleChat(request, env) {
         });
       } catch (error) {
         lastError = error;
-        if (mode !== "auto" || (error.status && ![408, 429, 500, 502, 503, 504].includes(error.status))) break;
+        if (mode !== "auto" || (error.status && ![408, 413, 429, 500, 502, 503, 504].includes(error.status))) break;
       }
     }
     return json({ error: lastError?.message || "تعذر الوصول إلى مزود الذكاء الاصطناعي." }, lastError?.status || 502);

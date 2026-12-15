@@ -1118,6 +1118,61 @@
     }
   </style>
 
+
+  <style id="noorai-mobile-chat-fixes">
+    /* Keep assistant replies readable on narrow screens; only user bubbles remain content-sized. */
+    body.raven-app-mode .message.ai {
+      align-self:stretch !important;
+      display:flex !important;
+      width:100% !important;
+      max-width:100% !important;
+      min-width:0 !important;
+    }
+    body.raven-app-mode .message.ai .bubble {
+      display:block !important;
+      width:100% !important;
+      max-width:min(100%,760px) !important;
+      min-width:0 !important;
+      flex:1 1 auto !important;
+      overflow-wrap:anywhere !important;
+      word-break:normal !important;
+    }
+    body.raven-app-mode .message.user {
+      width:fit-content !important;
+      max-width:94% !important;
+      align-self:flex-start !important;
+    }
+    body.raven-app-mode .message.user .bubble {
+      max-width:100% !important;
+    }
+    body.raven-app-mode .sidebar-new-chat {
+      background:#111111 !important;
+      background-color:#111111 !important;
+      color:#ffffff !important;
+      border:1px solid #111111 !important;
+      opacity:1 !important;
+      -webkit-text-fill-color:#ffffff !important;
+    }
+    body.raven-app-mode .sidebar-new-chat * {
+      color:#ffffff !important;
+      -webkit-text-fill-color:#ffffff !important;
+    }
+    html[data-theme="light"] body.raven-app-mode .sidebar-new-chat {
+      background:#111111 !important;
+      background-color:#111111 !important;
+      color:#ffffff !important;
+      border-color:#111111 !important;
+      -webkit-text-fill-color:#ffffff !important;
+    }
+    @media(max-width:720px) {
+      body.raven-app-mode .message.ai .bubble {
+        max-width:100% !important;
+        font-size:1rem !important;
+        line-height:1.85 !important;
+      }
+    }
+  </style>
+
 </head>
 <body>
   <div class="bg-glow"></div>
