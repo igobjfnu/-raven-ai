@@ -96,7 +96,7 @@ async function searchWeb(query, env) {
       title: String(item.title || "مصدر").slice(0, 180),
       url: item.url,
       description: String(item.description || item.snippet || "").slice(0, 1200),
-      date: item.lastModified || item.publishedDate || item.date || ""
+      date: item.last_modified || item.lastModified || item.publishedDate || item.date || ""
     }));
 }
 
@@ -114,7 +114,17 @@ function addModeInstructions(messages, { deepThink, studyMode, sources }) {
       "استخدم نتائج البحث التالية كمصادر خارجية. أعطِ الأولوية للمصادر الرسمية والجهات الأصلية، وقارن بين مصدرين مستقلين على الأقل عندما يكون الموضوع خبراً مهماً. لا تعتبر نتيجة البحث ضماناً للصحة، ولا تضف معلومات غير مدعومة. ميّز بين الوقائع المؤكدة والادعاءات، وإذا كانت النتائج متعارضة أو غير كافية فاذكر ذلك بوضوح. أدرج روابط المصادر ذات الصلة في الإجابة ولا تخترع روابط.\n\nنتائج البحث:\n" + sourceText
     );
   }
-  if (instructions.length) messages.unshift({ role: "system", content: instructions.join("\n\n") });
+  if (instructions.length) {
+    const systemIndex = messages.findIndex(message => message.role === "system");
+    if (systemIndex >= 0) {
+      messages[systemIndex] = {
+        ...messages[systemIndex],
+        content: instructions.join("\n\n") + "\n\n" + messages[systemIndex].content
+      };
+    } else {
+      messages.unshift({ role: "system", content: instructions.join("\n\n") });
+    }
+  }
   return messages;
 }
 
