@@ -1165,10 +1165,42 @@
       -webkit-text-fill-color:#ffffff !important;
     }
     @media(max-width:720px) {
-      body.raven-app-mode .message.ai .bubble {
+      /* Assistant answer spans the chat width; action buttons sit underneath it. */
+      body.raven-app-mode .message.ai {
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:stretch !important;
+        gap:0 !important;
+        width:100% !important;
         max-width:100% !important;
+      }
+      body.raven-app-mode .message.ai > .avatar.ai {
+        display:none !important;
+      }
+      body.raven-app-mode .message.ai > .bubble {
+        display:block !important;
+        box-sizing:border-box !important;
+        width:100% !important;
+        max-width:100% !important;
+        min-width:0 !important;
+        flex:none !important;
         font-size:1rem !important;
         line-height:1.85 !important;
+      }
+      body.raven-app-mode .message.ai > .message-actions {
+        display:flex !important;
+        flex-direction:row !important;
+        justify-content:flex-start !important;
+        align-items:center !important;
+        flex-wrap:wrap !important;
+        width:100% !important;
+        box-sizing:border-box !important;
+        margin:.55rem 0 0 !important;
+        padding:0 .15rem !important;
+        gap:.55rem !important;
+      }
+      body.raven-app-mode .message.ai > .message-actions .composer-tool {
+        margin:0 !important;
       }
     }
   </style>
