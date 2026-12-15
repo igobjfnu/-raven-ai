@@ -7,6 +7,9 @@ on:
     paths:
       - "src/index.js"
       - "index.html"
+      - "wrangler.jsonc"
+      - "sw.js"
+      - "version.json"
       - ".github/workflows/chatnova-validation.yml"
   pull_request:
     branches:
