@@ -100,8 +100,11 @@ async function searchWeb(query, env) {
     }));
 }
 
-function addModeInstructions(messages, { deepThink, studyMode, sources }) {
+function addModeInstructions(messages, { deepThink, studyMode, codingMode, sources }) {
   const instructions = [];
+  if (codingMode) instructions.push(
+    "أنت الآن في محادثة مخصصة للبرمجة. تصرّف كمهندس برمجيات خبير: افهم المتطلبات قبل اقتراح التغيير، افحص الأخطاء والأسباب الجذرية، وقدّم حلولاً عملية كاملة قابلة للتشغيل. حافظ على بنية المشروع والميزات الموجودة، ولا تدّعِ اختبار أو تشغيل كود لم يتم اختباره. عند تعديل مشروع قائم، افحص الملفات المتاحة واذكر الملفات التي تغيرت وأي اختبارات لازمة. اشرح بالعربية الواضحة، واكتب الكود باتجاهه الصحيح."
+  );
   if (studyMode === "doctor") instructions.push(
     "أنت الآن في وضع دكتور جامعي: اشرح بمستوى أكاديمي واضح ومنظم، عرّف المصطلحات، ابدأ بالأساسيات ثم انتقل للتفاصيل، استخدم أمثلة تعليمية، واختم بملخص وأسئلة تدريبية عند ملاءمة السؤال. لا تخترع منهج جامعة أو مقرر؛ اطلب اسم الجامعة أو صورة المنهج إذا كان ذلك ضرورياً."
   );
@@ -250,6 +253,7 @@ async function handleChat(request, env) {
     const requestedMode = ["auto", "nova1", "nova2", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
     const mode = requestedMode === "nova1" ? "gemini" : requestedMode === "nova2" ? "groq" : requestedMode;
     const studyMode = body?.studyMode === "doctor" ? "doctor" : "";
+    const codingMode = body?.codingMode === true;
     const deepThink = body?.deepThink === true;
     let sources = [];
     if (body?.webSearch === true) {
@@ -265,7 +269,7 @@ async function handleChat(request, env) {
       return generateGeminiImage(lastUserText, env);
     }
     const order = providerOrder(task, mode);
-    addModeInstructions(messages, { deepThink, studyMode, sources });
+    addModeInstructions(messages, { deepThink, studyMode, codingMode, sources });
     let lastError;
     for (let index = 0; index < order.length; index++) {
       const provider = order[index];
