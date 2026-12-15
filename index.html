@@ -754,6 +754,9 @@
     body.raven-app-mode .attachment-preview { color:#ddd;background:#151515;border-radius:10px; }
     body.raven-app-mode .raven-sidebar { background:#0b0b0b;border-left:1px solid #333; }
     body.raven-app-mode .sidebar-new-chat { background:#eee;color:#050505;border-radius:13px; }
+    .sidebar-programmer-chat { width:100%;padding:.78rem .9rem;margin:0 0 .65rem;border:1px solid var(--border);border-radius:12px;background:linear-gradient(110deg,#202020,#111);color:#fff;text-align:right;font:inherit;font-weight:700;cursor:pointer; }
+    .sidebar-programmer-chat:active { transform:scale(.99); }
+    html[data-theme="light"] .sidebar-programmer-chat { background:#f0f0f0;color:#111; }
     body.raven-app-mode .sidebar-bottom button, body.raven-app-mode .conversation-item { border-radius:12px; }
     body.raven-app-mode .splash-screen { background:#000; }
     body.raven-app-mode .splash-mark { filter:grayscale(1); }
@@ -1247,6 +1250,7 @@
   <aside class="raven-sidebar" id="ravenSidebar" aria-label="القائمة الرئيسية">
     <div class="sidebar-top"><strong>ChatNova <small>NOORAI</small></strong><button id="closeSidebarBtn" type="button">×</button></div>
     <button class="sidebar-new-chat" id="sidebarNewChat" type="button">＋ محادثة جديدة</button>
+    <button class="sidebar-programmer-chat" id="sidebarProgrammerChat" type="button">⌘ محادثة مبرمج</button>
     <div class="sidebar-section-title">المحادثات السابقة</div>
     <div class="conversation-list" id="conversationList"></div>
     <div class="sidebar-bottom">
@@ -1923,7 +1927,7 @@
         signal: activeChatController.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '' })
+        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '', codingMode: window.ravenCodingModeEnabled === true })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
@@ -2409,6 +2413,7 @@
       chatBody.innerHTML = ''; (item.messages || []).forEach(m => addMessage(m.content,m.role === 'user',m.image || '')); closeSidebar();
     }
     function startNewConversation() {
+      window.ravenCodingModeEnabled = false;
       saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
       messages = [messages[0]]; localStorage.removeItem(CHAT_STORAGE_KEY);
       chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/chatnova-symbol.svg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
@@ -2420,6 +2425,12 @@
     document.getElementById('closeSidebarBtn').addEventListener('click',closeSidebar);
     document.getElementById('sidebarBackdrop').addEventListener('click',closeSidebar);
     document.getElementById('sidebarNewChat').addEventListener('click',startNewConversation);
+    document.getElementById('sidebarProgrammerChat').addEventListener('click', () => {
+      startNewConversation();
+      window.ravenCodingModeEnabled = true;
+      const welcome = document.querySelector('#chatBody .message.ai .bubble');
+      if (welcome) welcome.textContent = '⌘ وضع محادثة المبرمج مفعّل. أرسل الكود أو صف المشكلة، وراح أساعدك بالتحليل والتصحيح خطوة بخطوة.';
+    });
     document.getElementById('sidebarSettingsBtn').addEventListener('click',() => { closeSidebar(); openSettings(); });
     document.getElementById('sidebarAccountBtn').addEventListener('click',() => {
       closeSidebar();
