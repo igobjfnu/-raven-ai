@@ -1922,7 +1922,7 @@
         signal: activeChatController.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true, deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '' })
+        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '' })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
