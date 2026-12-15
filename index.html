@@ -1562,6 +1562,7 @@
       settingsPanel.classList.add('open');
       appearancePanel.classList.remove('open');
       overlaySettings.classList.add('show');
+      checkForUpdates();
     }
     function openAppearance() {
       themeModeSelect.value = localStorage.getItem('raven_theme') || 'dark';
