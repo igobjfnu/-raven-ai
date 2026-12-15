@@ -912,6 +912,43 @@
     }
 
   </style>
+  <style id="noorai-monochrome-theme">
+    /* Noorai website refresh: monochrome accents while preserving existing theme modes. */
+    body, body[data-accent] {
+      --primary: #f5f5f5 !important;
+      --primary-hover: #d4d4d4 !important;
+      --accent: #a3a3a3 !important;
+      --border: rgba(255,255,255,.16) !important;
+    }
+    [data-theme="light"] body, [data-theme="light"] body[data-accent] {
+      --primary: #171717 !important;
+      --primary-hover: #404040 !important;
+      --accent: #737373 !important;
+      --border: rgba(0,0,0,.14) !important;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg,#f5f5f5,#bdbdbd) !important;
+      color:#090909 !important;
+      box-shadow:0 6px 22px rgba(255,255,255,.12) !important;
+    }
+    .btn-primary:hover { box-shadow:0 10px 28px rgba(255,255,255,.2) !important; }
+    .hero h1, .stat strong {
+      background:linear-gradient(135deg,var(--text) 20%,#bdbdbd 70%,var(--accent)) !important;
+      -webkit-background-clip:text !important;background-clip:text !important;
+    }
+    .badge { color:var(--text) !important;background:rgba(255,255,255,.06) !important; }
+    [data-theme="light"] .badge { color:#171717 !important;background:rgba(0,0,0,.045) !important; }
+    .suggestion { color:var(--text) !important;background:rgba(255,255,255,.055) !important;border-color:var(--border) !important; }
+    .suggestion:hover { background:rgba(255,255,255,.12) !important; }
+    [data-theme="light"] .suggestion { color:#171717 !important;background:rgba(0,0,0,.035) !important; }
+    .chat-card { border-color:var(--border) !important; }
+    .splash-loader span { background:linear-gradient(90deg,#fff,#a3a3a3) !important; }
+    .brand-mark { color:#f5f5f5 !important;background:linear-gradient(145deg,#292929,#111) !important;border-color:#555 !important; }
+    [data-theme="light"] .brand-mark { color:#171717 !important;background:linear-gradient(145deg,#eee,#d4d4d4) !important;border-color:#bbb !important; }
+    .nav-links a::after { background:linear-gradient(90deg,#fff,#999) !important; }
+    ::-webkit-scrollbar-thumb { background:#777 !important; }
+    :focus-visible { outline-color:var(--primary) !important; }
+  </style>
 </head>
 <body>
   <div class="bg-glow"></div>
