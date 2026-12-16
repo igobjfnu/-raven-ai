@@ -23,12 +23,11 @@ const modelFor = (provider, env) => provider === "gemini"
   : (env.GROQ_MODEL?.trim() || MODELS.groq);
 
 function friendlyProviderError(provider, status) {
-  if (status === 429) return provider === "Gemini"
-    ? "وصل Gemini إلى حد الاستخدام المتاح لهذا الحساب حالياً. جرّب لاحقاً أو استخدم الوضع التلقائي لمتابعة المحادثة عبر مزوّد آخر."
-    : "وصل Groq إلى حد الطلبات المؤقت. انتظر قليلاً أو استخدم الوضع التلقائي.";
-  if (status === 503 || status === 502) return provider + " مشغول حالياً أو غير متاح مؤقتاً. جرّب الوضع التلقائي أو أعد المحاولة لاحقاً.";
-  if (status === 401 || status === 403) return "تعذر التحقق من مفتاح " + provider + ". راجع السر المحفوظ في Cloudflare دون مشاركته مع أي شخص.";
-  return "تعذر إكمال الطلب عبر " + provider + " (رمز " + status + "). جرّب الوضع التلقائي أو أعد المحاولة لاحقاً.";
+  const publicName = provider === "Gemini" ? "Nova1" : "Nova2";
+  if (status === 429) return "وصل " + publicName + " إلى حد الاستخدام المتاح حالياً. جرّب لاحقاً أو استخدم الوضع التلقائي.";
+  if (status === 503 || status === 502) return publicName + " مشغول حالياً أو غير متاح مؤقتاً. جرّب الوضع التلقائي أو أعد المحاولة لاحقاً.";
+  if (status === 401 || status === 403) return "تعذر الاتصال بـ " + publicName + ". راجع إعدادات الخدمة على الخادم.";
+  return "تعذر إكمال الطلب عبر " + publicName + " (رمز " + status + "). جرّب الوضع التلقائي أو أعد المحاولة لاحقاً.";
 }
 
 function normalizeMessages(input) {
@@ -73,8 +72,63 @@ function classifyTask(text, imageData) {
 function providerOrder(task, mode) {
   if (mode === "gemini") return ["gemini"];
   if (mode === "groq") return ["groq"];
-  const preferred = ["writing", "image", "creative", "analysis"].includes(task) ? "gemini" : "groq";
+  // Gemini is preferred for vision because its image input is handled as native inline data.
+  const preferred = ["writing", "image", "creative", "analysis", "vision"].includes(task) ? "gemini" : "groq";
   return [preferred, preferred === "gemini" ? "groq" : "gemini"];
+}
+
+async function searchWeb(query, env) {
+  if (!env.AI || typeof env.AI.websearch !== "function") {
+    throw new Error("البحث المباشر غير مفعّل على الخادم بعد. يلزم تفعيل Workers AI binding وAI Gateway في Cloudflare.");
+  }
+  const response = await env.AI.websearch({
+    gatewayId: env.CF_AI_GATEWAY_ID?.trim() || "default",
+    query: String(query || "").slice(0, 1024),
+    provider: env.WEB_SEARCH_PROVIDER?.trim() || "exa",
+    limit: 5
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("تعذر تنفيذ البحث المباشر حالياً.");
+  const items = Array.isArray(data.items) ? data.items : Array.isArray(data.results) ? data.results : [];
+  return items.filter(item => typeof item.url === "string" && /^https?:\/\//i.test(item.url))
+    .slice(0, 5)
+    .map(item => ({
+      title: String(item.title || "مصدر").slice(0, 180),
+      url: item.url,
+      description: String(item.description || item.snippet || "").slice(0, 1200),
+      date: item.last_modified || item.lastModified || item.publishedDate || item.date || ""
+    }));
+}
+
+function addModeInstructions(messages, { deepThink, studyMode, codingMode, sources }) {
+  const instructions = [];
+  if (codingMode) instructions.push(
+    "أنت الآن في محادثة مخصصة للبرمجة. تصرّف كمهندس برمجيات خبير: افهم المتطلبات قبل اقتراح التغيير، افحص الأخطاء والأسباب الجذرية، وقدّم حلولاً عملية كاملة قابلة للتشغيل. حافظ على بنية المشروع والميزات الموجودة، ولا تدّعِ اختبار أو تشغيل كود لم يتم اختباره. عند تعديل مشروع قائم، افحص الملفات المتاحة واذكر الملفات التي تغيرت وأي اختبارات لازمة. اشرح بالعربية الواضحة، واكتب الكود باتجاهه الصحيح."
+  );
+  if (studyMode === "doctor") instructions.push(
+    "أنت الآن في وضع دكتور جامعي: اشرح بمستوى أكاديمي واضح ومنظم، عرّف المصطلحات، ابدأ بالأساسيات ثم انتقل للتفاصيل، استخدم أمثلة تعليمية، واختم بملخص وأسئلة تدريبية عند ملاءمة السؤال. لا تخترع منهج جامعة أو مقرر؛ اطلب اسم الجامعة أو صورة المنهج إذا كان ذلك ضرورياً."
+  );
+  if (deepThink) instructions.push(
+    "استخدم نمط التفكير الدقيق: تحقق من الافتراضات، افحص الحسابات والحقائق، وضّح عدم اليقين والقيود، ثم قدّم النتيجة وأسبابها بإيجاز. لا تكشف سلسلة التفكير الداخلية."
+  );
+  if (sources?.length) {
+    const sourceText = sources.map((s, i) => (i + 1) + ". " + s.title + "\nURL: " + s.url + "\n" + s.description + (s.date ? "\nDate: " + s.date : "")).join("\n\n");
+    instructions.push(
+      "استخدم نتائج البحث التالية كمصادر خارجية. أعطِ الأولوية للمصادر الرسمية والجهات الأصلية، وقارن بين مصدرين مستقلين على الأقل عندما يكون الموضوع خبراً مهماً. لا تعتبر نتيجة البحث ضماناً للصحة، ولا تضف معلومات غير مدعومة. ميّز بين الوقائع المؤكدة والادعاءات، وإذا كانت النتائج متعارضة أو غير كافية فاذكر ذلك بوضوح. أدرج روابط المصادر ذات الصلة في الإجابة ولا تخترع روابط.\n\nنتائج البحث:\n" + sourceText
+    );
+  }
+  if (instructions.length) {
+    const systemIndex = messages.findIndex(message => message.role === "system");
+    if (systemIndex >= 0) {
+      messages[systemIndex] = {
+        ...messages[systemIndex],
+        content: instructions.join("\n\n") + "\n\n" + messages[systemIndex].content
+      };
+    } else {
+      messages.unshift({ role: "system", content: instructions.join("\n\n") });
+    }
+  }
+  return messages;
 }
 
 async function fetchWithTimeout(url, options, timeoutMs = 45000) {
@@ -89,7 +143,7 @@ async function fetchWithTimeout(url, options, timeoutMs = 45000) {
 
 async function callGemini(messages, env, imageData = "") {
   const key = apiKey("gemini", env);
-  if (!key) throw new Error("مفتاح Gemini غير موجود. أضف GEMINI_API_KEY في Cloudflare Secrets.");
+  if (!key) throw new Error("خدمة Nova1 غير مهيأة على الخادم حالياً.");
   const model = imageData ? (env.GEMINI_VISION_MODEL?.trim() || MODELS.gemini) : modelFor("gemini", env);
   const system = messages.find(m => m.role === "system")?.content;
   const history = messages.filter(m => m.role !== "system");
@@ -126,7 +180,7 @@ async function callGemini(messages, env, imageData = "") {
 
 async function callGroq(messages, env, imageData = "") {
   const key = apiKey("groq", env);
-  if (!key) throw new Error("مفتاح Groq غير موجود. أضف GROQ_API_KEY في Cloudflare Secrets.");
+  if (!key) throw new Error("خدمة Nova2 غير مهيأة على الخادم حالياً.");
   const model = imageData ? (env.GROQ_VISION_MODEL?.trim() || MODELS.groqVision) : modelFor("groq", env);
   let requestMessages = messages;
   if (imageData) {
@@ -155,7 +209,7 @@ async function callGroq(messages, env, imageData = "") {
 
 async function generateGeminiImage(prompt, env) {
   const key = apiKey("gemini", env);
-  if (!key) return json({ error: "توليد الصور يحتاج GEMINI_API_KEY. تأكد من إضافته في Cloudflare Secrets." }, 503);
+  if (!key) return json({ error: "خدمة إنشاء الصور عبر Nova1 غير مهيأة على الخادم حالياً." }, 503);
   const model = env.GEMINI_IMAGE_MODEL?.trim() || MODELS.geminiImage;
   const response = await fetchWithTimeout(
     "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
@@ -179,7 +233,7 @@ async function generateGeminiImage(prompt, env) {
   }
   const mime = image.inlineData.mimeType || "image/png";
   const reply = parts.filter(p => p.text).map(p => p.text).join("\n").trim() || "تم إنشاء الصورة بواسطة Gemini.";
-  return json({ reply, generatedImage: "data:" + mime + ";base64," + image.inlineData.data, provider: "Gemini Image", model: data.modelVersion || model, task: "image" });
+  return json({ reply, generatedImage: "data:" + mime + ";base64," + image.inlineData.data, provider: "Nova1", task: "image" });
 }
 
 async function handleChat(request, env) {
@@ -196,12 +250,26 @@ async function handleChat(request, env) {
       return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
     }
     const task = classifyTask(lastUserText, imageData);
-    const mode = ["auto", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
+    const requestedMode = ["auto", "nova1", "nova2", "gemini", "groq"].includes(body?.providerMode) ? body.providerMode : "auto";
+    const mode = requestedMode === "nova1" ? "gemini" : requestedMode === "nova2" ? "groq" : requestedMode;
+    const studyMode = body?.studyMode === "doctor" ? "doctor" : "";
+    const codingMode = body?.codingMode === true;
+    const deepThink = body?.deepThink === true;
+    let sources = [];
+    if (body?.webSearch === true) {
+      try {
+        sources = await searchWeb(lastUserText || "معلومات حديثة", env);
+        if (!sources.length) return json({ error: "لم يعثر البحث على مصادر قابلة للاستخدام. جرّب صياغة السؤال بشكل أوضح." }, 502);
+      } catch (error) {
+        return json({ error: error.message || "تعذر البحث على الإنترنت." }, 503);
+      }
+    }
     if (task === "image") {
-      if (mode === "groq") return json({ error: "توليد الصور متاح عبر Gemini فقط. غيّر الاختيار إلى Gemini أو تلقائي." }, 400);
+      if (mode === "groq") return json({ error: "توليد الصور متاح عبر Nova1 أو الوضع التلقائي." }, 400);
       return generateGeminiImage(lastUserText, env);
     }
     const order = providerOrder(task, mode);
+    addModeInstructions(messages, { deepThink, studyMode, codingMode, sources });
     let lastError;
     for (let index = 0; index < order.length; index++) {
       const provider = order[index];
@@ -214,11 +282,13 @@ async function handleChat(request, env) {
           ? await callGemini(messages, env, imageData)
           : await callGroq(messages, env, imageData);
         return json({
-          ...result,
+          reply: result.reply,
+          provider: provider === "gemini" ? "Nova1" : "Nova2",
           task,
-          providerMode: mode,
+          providerMode: requestedMode === "gemini" ? "nova1" : requestedMode === "groq" ? "nova2" : requestedMode,
           fallback: mode === "auto" && index > 0,
-          searched: false
+          searched: body?.webSearch === true,
+          sources
         });
       } catch (error) {
         lastError = error;
