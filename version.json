@@ -1,10 +1,9 @@
 {
-  "version": "2026.12.16.1",
+  "version": "2026.12.16.2",
   "updatedAt": "2026-12-16",
   "changes": [
-    "Live web search with source links",
-    "Nova1 and Nova2 labels",
-    "Doctoral study and precise-answer modes",
-    "In-app update checker"
+    "Keep chat replies available when live search is temporarily unavailable",
+    "Clearly disclose when current information could not be verified",
+    "Refresh the app shell after update"
   ]
 }
