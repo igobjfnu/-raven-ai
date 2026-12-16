@@ -100,7 +100,7 @@ async function searchWeb(query, env) {
     }));
 }
 
-function addModeInstructions(messages, { deepThink, studyMode, codingMode, sources }) {
+function addModeInstructions(messages, { deepThink, studyMode, codingMode, sources, searchError }) {
   const instructions = [];
   if (codingMode) instructions.push(
     "أنت الآن في محادثة مخصصة للبرمجة. تصرّف كمهندس برمجيات خبير: افهم المتطلبات قبل اقتراح التغيير، افحص الأخطاء والأسباب الجذرية، وقدّم حلولاً عملية كاملة قابلة للتشغيل. حافظ على بنية المشروع والميزات الموجودة، ولا تدّعِ اختبار أو تشغيل كود لم يتم اختباره. عند تعديل مشروع قائم، افحص الملفات المتاحة واذكر الملفات التي تغيرت وأي اختبارات لازمة. اشرح بالعربية الواضحة، واكتب الكود باتجاهه الصحيح."
@@ -117,6 +117,10 @@ function addModeInstructions(messages, { deepThink, studyMode, codingMode, sourc
       "استخدم نتائج البحث التالية كمصادر خارجية. أعطِ الأولوية للمصادر الرسمية والجهات الأصلية، وقارن بين مصدرين مستقلين على الأقل عندما يكون الموضوع خبراً مهماً. لا تعتبر نتيجة البحث ضماناً للصحة، ولا تضف معلومات غير مدعومة. ميّز بين الوقائع المؤكدة والادعاءات، وإذا كانت النتائج متعارضة أو غير كافية فاذكر ذلك بوضوح. أدرج روابط المصادر ذات الصلة في الإجابة ولا تخترع روابط.\n\nنتائج البحث:\n" + sourceText
     );
   }
+  if (searchError) instructions.push(
+    "حاول المستخدم الحصول على معلومات حديثة، لكن خدمة البحث المباشر لم تعمل: " + searchError +
+    ". لا تدّعِ أنك بحثت أو تحققت من الإنترنت، ولا تخمّن الطقس أو الأخبار أو الأسعار أو الأحداث الحالية. أجب فقط عن الجزء العام الذي تعرفه، وصرّح بوضوح أن البيانات الحية لم تُتحقق بسبب تعطل البحث."
+  );
   if (instructions.length) {
     const systemIndex = messages.findIndex(message => message.role === "system");
     if (systemIndex >= 0) {
@@ -256,12 +260,13 @@ async function handleChat(request, env) {
     const codingMode = body?.codingMode === true;
     const deepThink = body?.deepThink === true;
     let sources = [];
+    let searchError = "";
     if (body?.webSearch === true) {
       try {
         sources = await searchWeb(lastUserText || "معلومات حديثة", env);
-        if (!sources.length) return json({ error: "لم يعثر البحث على مصادر قابلة للاستخدام. جرّب صياغة السؤال بشكل أوضح." }, 502);
+        if (!sources.length) searchError = "لم يعثر البحث على مصادر قابلة للاستخدام.";
       } catch (error) {
-        return json({ error: error.message || "تعذر البحث على الإنترنت." }, 503);
+        searchError = error.message || "تعذر البحث المباشر حالياً.";
       }
     }
     if (task === "image") {
@@ -269,7 +274,7 @@ async function handleChat(request, env) {
       return generateGeminiImage(lastUserText, env);
     }
     const order = providerOrder(task, mode);
-    addModeInstructions(messages, { deepThink, studyMode, codingMode, sources });
+    addModeInstructions(messages, { deepThink, studyMode, codingMode, sources, searchError });
     let lastError;
     for (let index = 0; index < order.length; index++) {
       const provider = order[index];
@@ -287,7 +292,8 @@ async function handleChat(request, env) {
           task,
           providerMode: requestedMode === "gemini" ? "nova1" : requestedMode === "groq" ? "nova2" : requestedMode,
           fallback: mode === "auto" && index > 0,
-          searched: body?.webSearch === true,
+          searched: body?.webSearch === true && sources.length > 0,
+          searchError,
           sources
         });
       } catch (error) {
