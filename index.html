@@ -1501,7 +1501,7 @@
   </script>
   <script>
     // ========== Config ==========
-    const CHAT_API_ORIGIN = window.Capacitor?.isNativePlatform?.() ? 'https://raven-ai.yidk508.workers.dev' : window.location.origin;
+    const CHAT_API_ORIGIN = 'https://raven-ai.yidk508.workers.dev';
     const CHAT_ENDPOINT = `${CHAT_API_ORIGIN}/api/chat`;
     window.ravenLastSources = [];
     let savedModel = localStorage.getItem('raven_model');
@@ -1509,7 +1509,9 @@
     const APP_VERSION = '2026.12.16.2';
     let soundOn = localStorage.getItem('raven_sound') !== 'off';
     let isLoginMode = true;
-    let currentUser = JSON.parse(localStorage.getItem('raven_user') || 'null');
+    let currentUser = null;
+    try { currentUser = JSON.parse(localStorage.getItem('raven_user') || 'null'); }
+    catch (error) { console.warn('Saved user data was invalid and has been ignored.', error); localStorage.removeItem('raven_user'); }
 
     // ========== Theme ==========
     const html = document.documentElement;
@@ -1535,14 +1537,17 @@
     applyThemeMode(localStorage.getItem('raven_theme') || 'light');
     applyBackground(localStorage.getItem('raven_background') || 'glow');
     document.body.dataset.accent = localStorage.getItem('raven_accent') || 'violet';
-    themeModeSelect.addEventListener('change', () => applyThemeMode(themeModeSelect.value));
-    backgroundSelect.addEventListener('change', () => applyBackground(backgroundSelect.value));
+    if (themeModeSelect) themeModeSelect.addEventListener('change', () => applyThemeMode(themeModeSelect.value));
+    if (backgroundSelect) backgroundSelect.addEventListener('change', () => applyBackground(backgroundSelect.value));
 
     // ========== Sound (Web Audio) ==========
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
     function playSound(type) {
-      if (!soundOn) return;
+      if (!soundOn || !AudioContextClass) return;
       try {
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.connect(gain);
@@ -2181,7 +2186,7 @@
         removeImage.addEventListener('click', clearAttachment);
         attachmentPreview.appendChild(removeImage);
         input.value = ''; plusMenu.hidden = true; plusBtn.classList.remove('open');
-        model = 'qwen/qwen3.8-27b'; localStorage.setItem('raven_model', model);
+        // Keep the user's selected model unchanged when attaching an image.
       } catch (error) { alert('تعذر تجهيز الصورة.'); }
     }));
     const voiceBtn = document.getElementById('voiceBtn');
