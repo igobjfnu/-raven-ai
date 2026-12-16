@@ -1923,14 +1923,30 @@
         .slice(-21);
       const requestMessages = [...(systemMessage ? [systemMessage] : []), ...recentMessages];
       activeChatController = new AbortController();
-      const res = await fetch(CHAT_ENDPOINT, {
-        signal: activeChatController.signal,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '', codingMode: window.ravenCodingModeEnabled === true })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'خطأ في خادم ChatNova (' + res.status + ')');
+      const requestController = activeChatController;
+      const requestTimer = window.setTimeout(() => requestController.abort(), 65000);
+      let res;
+      let data;
+      try {
+        res = await fetch(CHAT_ENDPOINT, {
+          signal: requestController.signal,
+          method: 'POST',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '', codingMode: window.ravenCodingModeEnabled === true })
+        });
+        const rawResponse = await res.text();
+        try { data = rawResponse ? JSON.parse(rawResponse) : {}; }
+        catch { throw new Error('الخادم رجّع استجابة غير مفهومة (HTTP ' + res.status + ').'); }
+        if (!res.ok) throw new Error(data.error || 'تعذر الاتصال بخادم ChatNova (HTTP ' + res.status + ').');
+      } catch (error) {
+        if (error?.name === 'AbortError' && activeChatController === requestController) {
+          throw new Error('انتهت مهلة الاتصال بعد 65 ثانية. تحقق من اتصال الإنترنت أو حالة مزوّد الذكاء الاصطناعي.');
+        }
+        throw error;
+      } finally {
+        window.clearTimeout(requestTimer);
+      }
       const reply = data.reply || 'ما قدرت أرد، جرب مرة ثانية.';
       window.ravenLastProvider=data.provider||'ChatNova'; window.ravenLastTask=data.task||'chat'; window.ravenGeneratedImage=data.generatedImage||'';
       window.ravenLastSources = Array.isArray(data.sources) ? data.sources : [];
@@ -2413,7 +2429,16 @@
       chatBody.innerHTML = ''; (item.messages || []).forEach(m => addMessage(m.content,m.role === 'user',m.image || '')); closeSidebar();
     }
     function startNewConversation() {
+      if (activeChatController) { activeChatController.abort(); activeChatController = null; }
+      removeTyping();
       window.ravenCodingModeEnabled = false;
+      window.ravenPendingImage = '';
+      window.ravenDeepThinkRequest = false;
+      window.ravenStudyModeRequest = false;
+      if (typeof clearAttachment === 'function') clearAttachment();
+      if (userInput) userInput.value = '';
+      if (sendBtn) { sendBtn.classList.remove('is-generating'); sendBtn.textContent = '↑'; sendBtn.setAttribute('aria-label','إرسال'); sendBtn.hidden = true; sendBtn.disabled = false; }
+      if (voiceBtn) voiceBtn.hidden = false;
       saveActiveConversation(); activeConversationId = 'chat-' + Date.now(); localStorage.setItem('raven_active_conversation',activeConversationId);
       messages = [messages[0]]; localStorage.removeItem(CHAT_STORAGE_KEY);
       chatBody.innerHTML = '<div class="message ai"><div class="avatar ai"><img src="/chatnova-symbol.svg" alt="ChatNova" /></div><div class="bubble">هلا بيك من جديد! 👋 شنو نشتغل عليه اليوم؟</div></div>';
@@ -2439,6 +2464,21 @@
     });
     document.getElementById('sidebarThemeBtn').addEventListener('click',() => { closeSidebar(); openAppearance(); });
     renderConversationList();
+
+    // Start a clean chat on app launch only when the user has been away for 25+ minutes.
+    // The previous conversation is archived first and is still available in the sidebar.
+    const LAST_ACTIVITY_KEY = 'raven_last_activity_at';
+    const INACTIVITY_NEW_CHAT_MS = 25 * 60 * 1000;
+    const previousActivity = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || 0);
+    if (previousActivity && Date.now() - previousActivity >= INACTIVITY_NEW_CHAT_MS) {
+      startNewConversation();
+    }
+    const markChatActivity = () => localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+    ['pointerdown','keydown','touchstart','input'].forEach(type => {
+      document.addEventListener(type, markChatActivity, { passive: true });
+    });
+    markChatActivity();
+
     // 100 choices = 10 motion families multiplied by 10 speed levels.
     const motionFamilies = ['slide','zoom','bounce','fade','flip','blur','glow','pop','rise','swing'];
     const motionNames = ['انزلاق','تكبير','ارتداد','تلاشي','قلب','ضباب','توهج','انبثاق','صعود','تأرجح'];
@@ -2503,15 +2543,17 @@
       if (activeChatController) { activeChatController.abort(); removeTyping(); return; }
       sendMessage();
     });
-    userInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+    userInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
     document.querySelectorAll('.suggestion').forEach(btn => {
       btn.addEventListener('click', () => { hideSuggestions(); sendMessage(btn.dataset.text); });
     });
 
     // Start a fresh conversation after explicit confirmation.
     document.getElementById('clearChatBtn').addEventListener('click', () => {
-      if (!confirm('تبدأ محادثة جديدة؟ راح تبقى المحادثة السابقة محفوظة بالقائمة.')) return;
       startNewConversation();
+      markChatActivity();
       playSound('click');
     });
 
