@@ -1485,7 +1485,7 @@
     window.ravenLastSources = [];
     let savedModel = localStorage.getItem('raven_model');
     let model = ['auto', 'nova1', 'nova2'].includes(savedModel) ? savedModel : (savedModel === 'gemini' ? 'nova1' : savedModel === 'groq' ? 'nova2' : 'auto');
-    const APP_VERSION = '2026.12.16.1';
+    const APP_VERSION = '2026.12.16.2';
     let soundOn = localStorage.getItem('raven_sound') !== 'off';
     let isLoginMode = true;
     let currentUser = JSON.parse(localStorage.getItem('raven_user') || 'null');
@@ -1786,6 +1786,13 @@
           link.textContent='⬇ حفظ الصورة'; link.style.cssText='display:inline-block;margin-top:8px';
           msg.querySelector('.bubble').appendChild(link);
         }
+        if (metadata?.searchError) {
+          const warning = document.createElement('small');
+          warning.className = 'message-search-warning';
+          warning.textContent = 'تعذر التحقق من المعلومات الحية عبر الإنترنت في هذا الرد.';
+          warning.style.cssText = 'display:block;margin-top:9px;color:var(--text-muted);font-size:.78rem';
+          msg.querySelector('.bubble').appendChild(warning);
+        }
         if (Array.isArray(metadata?.sources) && metadata.sources.length) {
           const sourceBox = document.createElement('div');
           sourceBox.className = 'message-sources';
@@ -1950,7 +1957,7 @@
       const reply = data.reply || 'ما قدرت أرد، جرب مرة ثانية.';
       window.ravenLastProvider=data.provider||'ChatNova'; window.ravenLastTask=data.task||'chat'; window.ravenGeneratedImage=data.generatedImage||'';
       window.ravenLastSources = Array.isArray(data.sources) ? data.sources : [];
-      window.ravenLastMetadata = { provider: data.provider || 'ChatNova', task: data.task || 'chat', fallback: data.fallback === true, sources: window.ravenLastSources };
+      window.ravenLastMetadata = { provider: data.provider || 'ChatNova', task: data.task || 'chat', fallback: data.fallback === true, sources: window.ravenLastSources, searchError: data.searchError || '' };
       messages.push({ role: 'assistant', content: reply, metadata: window.ravenLastMetadata || null });
       if (messages.length > 21) messages = [messages[0], ...messages.slice(-20)];
       saveChatHistory();
