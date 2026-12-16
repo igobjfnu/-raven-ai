@@ -483,8 +483,8 @@
     .splash-by,.splash-welcome { color:#9da4bd; font-size:.9rem; }
     .splash-by strong { color:#bda2ff; letter-spacing:.12em; }
     .splash-loader { width:112px; height:3px; margin-top:1.2rem; background:rgba(255,255,255,.1); border-radius:9px; overflow:hidden; }
-    .splash-loader span { display:block; height:100%; width:35%; background:linear-gradient(90deg,#8b5cf6,#45d9ed); border-radius:9px; animation: loaderMove 1.2s ease-in-out infinite; }
-    @keyframes loaderMove { from { transform:translateX(310%); } to { transform:translateX(-20%); } }
+    .splash-loader span { display:block; height:100%; width:0; background:linear-gradient(90deg,#ffffff,#b8b8b8); border-radius:9px; animation: loaderFill 2.5s linear forwards; }
+    @keyframes loaderFill { from { width:0; } to { width:100%; } }
     .brand-mark { width:42px;height:42px;display:grid;place-items:center;border-radius:13px;
       color:#c7b2ff;background:linear-gradient(145deg,rgba(139,92,246,.2),rgba(69,217,237,.08));
       border:1px solid rgba(167,139,250,.35);box-shadow:0 5px 22px rgba(139,92,246,.2); }
@@ -1988,6 +1988,7 @@
 
     async function sendMessage(text) {
       text = (text || userInput.value).trim();
+      if (activeChatController) return; // Ignore duplicate submits while a request is already running.
       if (!text && !window.ravenPendingImage) return;
       const sentImage = window.ravenPendingImage || '';
       addMessage(text || 'حلّل هذه الصورة', true, sentImage);
