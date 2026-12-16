@@ -1223,6 +1223,27 @@
     <p class="splash-welcome">أهلاً بك… ChatNova هنا لمساعدتك</p>
   </div>
 
+  <script>
+    // Independent splash failsafe: keep the app reachable even if a later
+    // optional script or initialization step throws before the normal reveal.
+    (function () {
+      let revealed = false;
+      function revealChatNova() {
+        if (revealed) return;
+        revealed = true;
+        const splash = document.getElementById('splashScreen');
+        if (splash) {
+          splash.classList.add('splash-hide');
+          window.setTimeout(() => splash.remove(), 900);
+        }
+        document.body.classList.remove('app-starting');
+      }
+      window.setTimeout(revealChatNova, 5000);
+      window.addEventListener('error', () => window.setTimeout(revealChatNova, 0));
+      window.addEventListener('unhandledrejection', () => window.setTimeout(revealChatNova, 0));
+    })();
+  </script>
+
   <!-- Auth Modal -->
   <div class="modal-overlay" id="authModal">
     <div class="modal" style="position:relative">
