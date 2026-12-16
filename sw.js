@@ -1,4 +1,4 @@
-const CACHE_NAME = "chatnova-noorai-shell-v3";
+const CACHE_NAME = "chatnova-noorai-shell-v4";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/raven-mark.svg", "/logo.jpg"];
 
 self.addEventListener("install", event => {
