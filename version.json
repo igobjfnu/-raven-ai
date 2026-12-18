@@ -1,11 +1,9 @@
 {
-  "version": "2026.12.19.2",
-  "updatedAt": "2026-12-19",
+  "version": "2026.12.16.2",
+  "updatedAt": "2026-12-16",
   "changes": [
-    "Nova Academy teacher, university professor, visual learning and study builder modes",
-    "Study guide export to Word-compatible DOC and print-to-PDF",
-    "Improved send button activation on touch and desktop",
-    "Preserve live web search source links and expose search verification failures clearly",
-    "Refresh app shell cache"
+    "Keep chat replies available when live search is temporarily unavailable",
+    "Clearly disclose when current information could not be verified",
+    "Refresh the app shell after update"
   ]
 }
