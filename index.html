@@ -2529,6 +2529,8 @@
       if (activeChatController) { activeChatController.abort(); activeChatController = null; }
       removeTyping();
       window.ravenCodingModeEnabled = false;
+      window.ravenAcademyMode = '';
+      window.ravenStudyModeEnabled = false;
       window.ravenPendingImage = '';
       window.ravenDeepThinkRequest = false;
       window.ravenStudyModeRequest = false;
@@ -2586,6 +2588,7 @@
     document.getElementById('sidebarAcademyBtn').addEventListener('click', openAcademy);
     document.getElementById('academyCloseBtn').addEventListener('click', closeAcademy);
     academyOverlay.addEventListener('click', closeAcademy);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !academyPanel.hidden) closeAcademy(); });
     document.querySelectorAll('[data-academy-mode]').forEach(button => {
       button.addEventListener('click', () => selectAcademyMode(button.dataset.academyMode));
     });
