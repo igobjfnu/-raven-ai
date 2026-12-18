@@ -2590,7 +2590,6 @@
         addMessage('⚠️ تعذّر إرسال الرسالة. حدّث الصفحة وحاول مرة ثانية.', false);
       });
     }
-    sendBtn.addEventListener('pointerup', activateSendButton, { passive: false });
     sendBtn.addEventListener('click', activateSendButton);
     userInput.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }

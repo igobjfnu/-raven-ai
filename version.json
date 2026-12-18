@@ -1,9 +1,8 @@
 {
-  "version": "2026.12.16.2",
-  "updatedAt": "2026-12-16",
+  "version": "2026.12.19.3",
+  "updatedAt": "2026-12-19",
   "changes": [
-    "Keep chat replies available when live search is temporarily unavailable",
-    "Clearly disclose when current information could not be verified",
-    "Refresh the app shell after update"
+    "Stabilize send-button activation on touch and desktop",
+    "Refresh app shell cache to prevent stale send-button code"
   ]
 }
