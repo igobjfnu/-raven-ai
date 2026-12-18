@@ -1,10 +1,10 @@
 {
-  "version": "2026.12.16.1",
-  "updatedAt": "2026-12-16",
+  "version": "2026.12.19.1",
+  "updatedAt": "2026-12-19",
   "changes": [
-    "Live web search with source links",
-    "Nova1 and Nova2 labels",
-    "Doctoral study and precise-answer modes",
-    "In-app update checker"
+    "Nova Academy: teacher and university professor modes",
+    "Nova Visual Learning for educational image explanations",
+    "Nova Study Builder with Word-compatible DOC export and PDF printing",
+    "Refresh app shell cache and add splash-screen interaction failsafe"
   ]
 }

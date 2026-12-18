@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/smart-ai-router
+      - chatnova/web-search-study-update
     paths:
       - "src/index.js"
       - "index.html"
@@ -14,6 +15,7 @@ on:
   pull_request:
     branches:
       - main
+      - chatnova/web-search-study-update
     paths:
       - "src/index.js"
       - "index.html"
