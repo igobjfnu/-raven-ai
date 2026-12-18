@@ -1,3 +1,196 @@
+    .academy-overlay { position:fixed;inset:0;z-index:309;background:rgba(0,0,0,.62);backdrop-filter:blur(4px); }
+    .academy-panel { position:fixed;z-index:310;inset:4vh max(3vw,12px);margin:auto;width:min(760px,94vw);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:1rem;padding:1.2rem;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:22px;box-shadow:0 24px 80px #0009; }
+    .academy-panel[hidden],.academy-overlay[hidden] { display:none!important; }
+    .academy-head { display:flex;align-items:center;justify-content:space-between;gap:1rem; }
+    .academy-head h2 { font-size:1.35rem; }
+    .academy-close { width:40px;height:40px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text);font-size:1.4rem;cursor:pointer; }
+    .academy-intro { color:var(--text-muted);font-size:.9rem; }
+    .academy-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem; }
+    .academy-mode { min-height:118px;padding:.9rem;text-align:right;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft);color:var(--text);font:inherit;cursor:pointer; }
+    .academy-mode strong { display:block;margin-bottom:.3rem; }
+    .academy-mode small { display:block;color:var(--text-muted);line-height:1.6; }
+    .academy-mode.active { border-color:var(--primary);background:rgba(139,92,246,.13);box-shadow:0 0 0 1px var(--primary) inset; }
+    .academy-fields { display:grid;gap:.7rem;padding:.9rem;border:1px solid var(--border);border-radius:14px;background:var(--bg-soft); }
+    .academy-fields[hidden] { display:none!important; }
+    .academy-fields label { display:grid;gap:.3rem;color:var(--text-muted);font-size:.85rem; }
+    .academy-fields input,.academy-fields select { width:100%;padding:.7rem .8rem;border:1px solid var(--border);border-radius:10px;background:var(--input-bg);color:var(--text);font:inherit; }
+    .academy-primary { width:100%;justify-content:center;min-height:46px; }
+    .academy-note { color:var(--text-muted);font-size:.76rem;line-height:1.7; }
+    .academy-export { display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem .1rem 0; }
+    .academy-export button { min-height:38px; }
+    @media(max-width:600px) { .academy-panel { inset:2vh 3vw;max-height:96vh;padding:1rem;border-radius:17px; } .academy-grid { grid-template-columns:1fr; } .academy-mode { min-height:88px; } }
+    <button class="sidebar-new-chat" id="sidebarAcademyBtn" type="button">🎓 Nova Academy</button>
+  <div class="academy-overlay" id="academyOverlay" hidden></div>
+  <section class="academy-panel" id="academyPanel" role="dialog" aria-modal="true" aria-labelledby="academyTitle" hidden>
+    <div class="academy-head">
+      <div>
+        <h2 id="academyTitle">🎓 Nova Academy</h2>
+        <p class="academy-intro">تعلم من الشرح المبسط إلى التحليل الأكاديمي، وأنشئ ملازم منظمة.</p>
+      </div>
+      <button class="academy-close" id="academyCloseBtn" type="button" aria-label="إغلاق الأكاديمية">×</button>
+    </div>
+    <div class="academy-grid">
+      <button class="academy-mode" type="button" data-academy-mode="teacher" aria-pressed="false"><strong>👨‍🏫 الأستاذ</strong><small>شرح المناهج والواجبات بأمثلة مبسطة وتدريبات مناسبة للمستوى.</small></button>
+      <button class="academy-mode" type="button" data-academy-mode="doctor" aria-pressed="false"><strong>🎓 الدكتور الجامعي</strong><small>شرح أكاديمي متقدم وتحليل المفاهيم والنظريات والتطبيقات.</small></button>
+      <button class="academy-mode" type="button" data-academy-mode="visual" aria-pressed="false"><strong>🖼️ Nova Visual Learning</strong><small>ارفع صورة درس أو مخططاً حتى يشرحه ويحدد عناصره.</small></button>
+      <button class="academy-mode" type="button" data-academy-mode="builder" aria-pressed="false"><strong>📚 Nova Study Builder</strong><small>أنشئ ملزمة مرتبة بالشرح والأمثلة والرسومات والأسئلة.</small></button>
+    </div>
+    <p class="academy-intro" id="academyModeDescription">اختَر طريقة التعلم التي تحتاجها.</p>
+    <div class="academy-fields" id="academyBuilderFields" hidden>
+      <label>موضوع الملزمة<input id="academyTopicInput" type="text" maxlength="180" placeholder="مثلاً: الجهاز العصبي"/></label>
+      <label>المستوى الدراسي
+        <select id="academyLevelSelect">
+          <option value="غير محدد">غير محدد</option><option value="ابتدائي">ابتدائي</option><option value="متوسط">متوسط</option><option value="إعدادي / ثانوي">إعدادي / ثانوي</option><option value="جامعي">جامعي</option><option value="متقدم / تخصصي">متقدم / تخصصي</option>
+        </select>
+      </label>
+      <label>مستوى التفصيل
+        <select id="academyDepthSelect"><option value="مختصرة للمراجعة">مختصرة للمراجعة</option><option value="متوسطة مع أمثلة" selected>متوسطة مع أمثلة</option><option value="شاملة ومفصلة">شاملة ومفصلة</option></select>
+      </label>
+    </div>
+    <button class="btn btn-primary academy-primary" id="academyStartBtn" type="button">تفعيل الوضع المختار</button>
+    <p class="academy-note">تصدير الملزمة يدعم ملف Word متوافقاً بصيغة DOC والطباعة إلى PDF. راجع المحتوى العلمي قبل الاعتماد عليه.</p>
+  </section>
+        if (metadata?.studyMode === 'builder') {
+          const exports = document.createElement('div');
+          exports.className = 'academy-export';
+          const wordButton = document.createElement('button');
+          wordButton.type = 'button'; wordButton.className = 'composer-tool';
+          wordButton.textContent = '⬇ تحميل ملزمة Word';
+          wordButton.addEventListener('click', () => downloadStudyDocument(text));
+          const pdfButton = document.createElement('button');
+          pdfButton.type = 'button'; pdfButton.className = 'composer-tool';
+          pdfButton.textContent = '🖨️ طباعة / حفظ PDF';
+          pdfButton.addEventListener('click', () => printStudyDocument(text));
+          exports.append(wordButton, pdfButton);
+          msg.appendChild(exports);
+        }
+      return escapeHtml(clean).replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    }
+    function formatStudyContent(text) {
+      const lines = String(text).split(/\r?\n/);
+      const output = [];
+      let listOpen = false;
+      const closeList = () => { if (listOpen) { output.push('</ul>'); listOpen = false; } };
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) { closeList(); continue; }
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        const bullet = line.match(/^(?:[-*•])\s+(.+)$/);
+        if (heading) {
+          closeList();
+          const level = Math.min(3, heading[1].length);
+          output.push('<h' + level + '>' + escapeHtml(heading[2]) + '</h' + level + '>');
+        } else if (bullet) {
+          if (!listOpen) { output.push('<ul>'); listOpen = true; }
+          output.push('<li>' + escapeHtml(bullet[1]) + '</li>');
+        } else {
+          closeList();
+          output.push('<p>' + escapeHtml(line).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') + '</p>');
+        }
+      }
+      closeList();
+      return output.join('\n');
+    }
+    function studyDocumentHtml(text) {
+      const match = String(text).match(/^\s*#{1,2}\s*(.+)$/m);
+      const title = (match?.[1] || 'ملزمة دراسية من ChatNova').replace(/[<>]/g, '').slice(0, 140);
+      return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+        escapeHtml(title) + '</title><style>body{font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;line-height:2;color:#18202b;max-width:900px;margin:40px auto;padding:24px}h1{font-size:25px;border-bottom:2px solid #536dfe;padding-bottom:12px}h2{font-size:21px;margin-top:26px;color:#243b73}h3{font-size:18px;margin-top:20px}p,li{font-size:15px}ul{padding-right:25px}strong{color:#111827}@media print{body{margin:0;max-width:none;padding:12mm}}</style></head><body><h1>' +
+        escapeHtml(title) + '</h1><main>' + formatStudyContent(text) + '</main></body></html>';
+    }
+    function downloadStudyDocument(text) {
+      const blob = new Blob(['\ufeff', studyDocumentHtml(text)], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'ChatNova-Study-Guide.doc';
+      document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+    function printStudyDocument(text) {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) { downloadStudyDocument(text); alert('المتصفح منع نافذة الطباعة، تم تنزيل نسخة Word متوافقة بدلاً منها.'); return; }
+      printWindow.document.open(); printWindow.document.write(studyDocumentHtml(text)); printWindow.document.close();
+      printWindow.focus(); window.setTimeout(() => printWindow.print(), 500);
+          body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: typeof window.ravenStudyModeRequest === 'string' ? window.ravenStudyModeRequest : (window.ravenStudyModeRequest === true ? 'doctor' : ''), codingMode: window.ravenCodingModeEnabled === true })
+      window.ravenLastMetadata = { provider: data.provider || 'ChatNova', task: data.task || 'chat', fallback: data.fallback === true, sources: window.ravenLastSources, studyMode: data.studyMode || (window.ravenStudyModeRequest || '') };
+    // A failsafe hides the splash if a later UI initializer throws, so it cannot block taps.
+    window.setTimeout(() => {
+      const splashFailsafe = document.getElementById('splashScreen');
+      if (splashFailsafe) { splashFailsafe.classList.add('splash-hide'); document.body.classList.remove('app-starting'); window.setTimeout(() => splashFailsafe.remove(), 900); }
+    }, 6500);
+    window.addEventListener('error', event => {
+      console.error('ChatNova interface error:', event.error || event.message);
+      const splashFailsafe = document.getElementById('splashScreen');
+      if (splashFailsafe) { splashFailsafe.classList.add('splash-hide'); document.body.classList.remove('app-starting'); }
+    });
+
+    window.ravenAcademyMode = '';
+      window.ravenAcademyMode = '';
+      window.ravenAcademyMode = '';
+      window.ravenStudyModeEnabled = false;
+    const academyPanel = document.getElementById('academyPanel');
+    const academyOverlay = document.getElementById('academyOverlay');
+    const academyStartBtn = document.getElementById('academyStartBtn');
+    const academyModeDescription = document.getElementById('academyModeDescription');
+    let selectedAcademyMode = '';
+    const academyModeCopy = {
+      teacher: 'وضع الأستاذ جاهز. اكتب اسم المادة والصف أو أرسل صورة السؤال حتى تحصل على شرح مبسط وتمارين.',
+      doctor: 'وضع الدكتور الجامعي جاهز. اكتب التخصص أو المفهوم حتى تحصل على شرح أكاديمي متدرج.',
+      visual: 'ارفع صورة صفحة أو مخطط، واكتب ما تريد توضيحه. سيحلل ChatNova العناصر الظاهرة ويشرحها.',
+      builder: 'حدد موضوع الملزمة والمستوى والتفصيل، ثم أنشئ دليلاً دراسياً منظماً.'
+    };
+    function openAcademy() {
+      closeSidebar();
+      academyOverlay.hidden = false;
+      academyPanel.hidden = false;
+      if (!selectedAcademyMode) selectAcademyMode('teacher');
+    }
+    function closeAcademy() { academyPanel.hidden = true; academyOverlay.hidden = true; }
+    function selectAcademyMode(mode) {
+      if (!Object.prototype.hasOwnProperty.call(academyModeCopy, mode)) return;
+      selectedAcademyMode = mode;
+      document.querySelectorAll('[data-academy-mode]').forEach(button => {
+        const active = button.dataset.academyMode === mode;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      academyModeDescription.textContent = academyModeCopy[mode];
+      document.getElementById('academyBuilderFields').hidden = mode !== 'builder';
+      academyStartBtn.textContent = mode === 'builder' ? 'إنشاء الملزمة' : mode === 'visual' ? 'اختيار صورة للشرح' : 'تفعيل الوضع المختار';
+    }
+    document.getElementById('sidebarAcademyBtn').addEventListener('click', openAcademy);
+    document.getElementById('academyCloseBtn').addEventListener('click', closeAcademy);
+    academyOverlay.addEventListener('click', closeAcademy);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !academyPanel.hidden) closeAcademy(); });
+    document.querySelectorAll('[data-academy-mode]').forEach(button => {
+      button.addEventListener('click', () => selectAcademyMode(button.dataset.academyMode));
+    });
+    academyStartBtn.addEventListener('click', () => {
+      const mode = selectedAcademyMode;
+      if (!mode) return;
+      closeAcademy();
+      window.ravenAcademyMode = mode;
+      window.ravenStudyModeEnabled = mode === 'doctor';
+      if (mode === 'builder') {
+        const topic = document.getElementById('academyTopicInput').value.trim();
+        if (!topic) { window.ravenAcademyMode = ''; window.ravenStudyModeEnabled = false; openAcademy(); alert('اكتب موضوع الملزمة أولاً.'); document.getElementById('academyTopicInput').focus(); return; }
+        const level = document.getElementById('academyLevelSelect').value;
+        const depth = document.getElementById('academyDepthSelect').value;
+        sendMessage('أنشئ ملزمة دراسية باللغة العربية عن: ' + topic + '. المستوى الدراسي: ' + level + '. مستوى التفصيل: ' + depth + '. أريد عنواناً وفهرساً منظماً، أهداف التعلم، شرحاً متدرجاً بعناوين واضحة، تعريف المصطلحات، أمثلة محلولة، مخططات نصية أو جداول توضيحية عند الحاجة، ملخصاً، وأسئلة مراجعة مع الإجابات. لا تخترع مراجع أو حقائق، واذكر بوضوح أي معلومة تحتاج إلى مصدر أو تحقق.');
+        return;
+      }
+      if (mode === 'visual') {
+        userInput.value = 'اشرح الصورة التعليمية المرفقة شرحاً بصرياً مفصلاً، وحدد الأجزاء والعناصر الظاهرة ووظيفة كل جزء، ثم لخّص الفكرة بطريقة سهلة.';
+        updateComposerActions();
+        document.getElementById('photoInput').click();
+        userInput.focus();
+        return;
+      }
+      userInput.placeholder = mode === 'doctor' ? 'اكتب موضوعك الأكاديمي إلى الدكتور الجامعي...' : 'اكتب سؤالك الدراسي إلى الأستاذ...';
+      userInput.focus();
+    });
+      window.ravenStudyModeRequest = window.ravenAcademyMode || (window.ravenStudyModeEnabled === true ? 'doctor' : '');
+      window.ravenAcademyMode = '';
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
@@ -1969,7 +2162,7 @@
           method: 'POST',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: window.ravenStudyModeRequest ? 'doctor' : '', codingMode: window.ravenCodingModeEnabled === true })
+          body: JSON.stringify({ providerMode: model, messages: requestMessages, imageData: window.ravenPendingImage || '', webSearch: window.ravenWebSearchEnabled === true || /طقس|الطقس|حرارة|درجة الحرارة|باجر|غداً|غدا|اليوم|الآن|حاليا|حالياً|أخبار|اخبار|خبر|آخر|اخر|حديث|مباشر|سعر اليوم|تحديثات|weather|temperature|news|latest|today|current|breaking/i.test(userText || ''), deepThink: window.ravenDeepThinkRequest === true, studyMode: typeof window.ravenStudyModeRequest === 'string' ? window.ravenStudyModeRequest : (window.ravenStudyModeRequest === true ? 'doctor' : ''), codingMode: window.ravenCodingModeEnabled === true })
         });
         const rawResponse = await res.text();
         try { data = rawResponse ? JSON.parse(rawResponse) : {}; }
@@ -1986,7 +2179,7 @@
       const reply = data.reply || 'ما قدرت أرد، جرب مرة ثانية.';
       window.ravenLastProvider=data.provider||'ChatNova'; window.ravenLastTask=data.task||'chat'; window.ravenGeneratedImage=data.generatedImage||'';
       window.ravenLastSources = Array.isArray(data.sources) ? data.sources : [];
-      window.ravenLastMetadata = { provider: data.provider || 'ChatNova', task: data.task || 'chat', fallback: data.fallback === true, sources: window.ravenLastSources, searchError: data.searchError || '' };
+      window.ravenLastMetadata = { provider: data.provider || 'ChatNova', task: data.task || 'chat', fallback: data.fallback === true, sources: window.ravenLastSources, searchError: data.searchError || '', studyMode: data.studyMode || (window.ravenStudyModeRequest || '') };
       messages.push({ role: 'assistant', content: reply, metadata: window.ravenLastMetadata || null });
       if (messages.length > 21) messages = [messages[0], ...messages.slice(-20)];
       saveChatHistory();
@@ -2565,7 +2758,7 @@
       clearAttachment();
       window.ravenPendingImage = imageForMessage;
       window.ravenDeepThinkRequest = deepThinkEnabled;
-      window.ravenStudyModeRequest = window.ravenStudyModeEnabled === true;
+      window.ravenStudyModeRequest = window.ravenAcademyMode || (window.ravenStudyModeEnabled === true ? 'doctor' : '');
       deepThinkEnabled = false;
       deepThinkBtn.classList.remove('active');
       deepThinkBtn.setAttribute('aria-pressed', 'false');
@@ -2573,6 +2766,7 @@
       if (hadImage) { window.ravenPendingImage = ''; attachmentPreview.hidden = true; attachmentPreview.textContent = ''; }
       window.ravenDeepThinkRequest = false;
       window.ravenStudyModeRequest = false;
+      window.ravenAcademyMode = '';
       return result;
     };
 
@@ -2590,7 +2784,6 @@
         addMessage('⚠️ تعذّر إرسال الرسالة. حدّث الصفحة وحاول مرة ثانية.', false);
       });
     }
-    sendBtn.addEventListener('pointerup', activateSendButton, { passive: false });
     sendBtn.addEventListener('click', activateSendButton);
     userInput.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
