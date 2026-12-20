@@ -7,7 +7,7 @@ const MODELS = {
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Vary": "Origin"
 };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -240,17 +240,62 @@ async function generateGeminiImage(prompt, env) {
   return json({ reply, generatedImage: "data:" + mime + ";base64," + image.inlineData.data, provider: "Nova1", task: "image" });
 }
 
+async function verifyFirebaseAuth(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match) return { ok: false, response: json({ error: "يرجى تسجيل الدخول أولاً.", retryable: false }, 401) };
+  const projectId = (env.FIREBASE_PROJECT_ID || "gen-lang-client-0559995278").trim();
+  try {
+    const response = await fetchWithTimeout("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(match[1]), { method: "GET" }, 10000);
+    const claims = await response.json().catch(() => ({}));
+    const now = Math.floor(Date.now() / 1000);
+    if (!response.ok || claims.aud !== projectId || claims.iss !== "https://securetoken.google.com/" + projectId ||
+        !claims.sub || Number(claims.exp) <= now) {
+      return { ok: false, response: json({ error: "انتهت جلسة تسجيل الدخول. سجّل الدخول من جديد.", retryable: false }, 401) };
+    }
+    return { ok: true, uid: claims.user_id || claims.sub };
+  } catch {
+    return { ok: false, response: json({ error: "تعذر التحقق من جلسة تسجيل الدخول حالياً.", retryable: true }, 503) };
+  }
+}
+
 async function handleChat(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const auth = await verifyFirebaseAuth(request, env);
+  if (!auth.ok) return auth.response;
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   let body;
   try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
   try {
     const raw = Array.isArray(body?.messages) ? body.messages : [];
-    const lastUserText = [...raw].reverse().find(m => m?.role === "user" && typeof m.content === "string")?.content || "";
-    const imageData = typeof body?.imageData === "string" ? body.imageData : "";
+    const attachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 6) : [];
+    let imageData = typeof body?.imageData === "string" ? body.imageData : "";
+    let attachmentContext = "";
+    for (const attachment of attachments) {
+      if (!attachment || typeof attachment.base64Data !== "string") continue;
+      const mime = String(attachment.mimeType || "application/octet-stream").toLowerCase();
+      const name = String(attachment.name || "ملف مرفق").slice(0, 160);
+      const base64 = attachment.base64Data.replace(/^data:[^,]+,/, "");
+      if (mime.startsWith("image/") && !imageData) {
+        imageData = "data:" + mime + ";base64," + base64;
+      } else if (mime.startsWith("text/") || /\.(txt|md|csv|json|jsonl|xml|html?|css|js|jsx|ts|tsx|py|java|c|cpp|h|cs|go|rs|php|rb|sql|sh|ya?ml|toml|ini|log)$/i.test(name)) {
+        try {
+          const decoded = new TextDecoder("utf-8").decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
+          attachmentContext += "\n\n[محتوى الملف: " + name + "]\n" + decoded.slice(0, 30000);
+        } catch {
+          attachmentContext += "\n\n[تعذر قراءة الملف النصي: " + name + "]";
+        }
+      } else {
+        return json({ error: "حالياً يدعم الموقع الصور والملفات النصية في المحادثة. الملف " + name + " يحتاج خدمة معالجة إضافية لم تُفعّل بعد.", retryable: false }, 415);
+      }
+    }
     const messages = normalizeMessages(raw);
-    if (imageData && (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > 4500000)) {
+    if (attachmentContext) {
+      const lastUser = [...messages].reverse().find(m => m.role === "user");
+      if (lastUser) lastUser.content += attachmentContext;
+    }
+    const lastUserText = [...messages].reverse().find(m => m.role === "user")?.content || "";
+    if (imageData && (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(imageData) || imageData.length > 4500000)) {
       return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
     }
     const task = classifyTask(lastUserText, imageData);
@@ -258,10 +303,10 @@ async function handleChat(request, env) {
     const mode = requestedMode === "nova1" ? "gemini" : requestedMode === "nova2" ? "groq" : requestedMode;
     const studyMode = body?.studyMode === "doctor" ? "doctor" : "";
     const codingMode = body?.codingMode === true;
-    const deepThink = body?.deepThink === true;
+    const deepThink = body?.deepThink === true || body?.reasoningMode === "deep";
     let sources = [];
     let searchError = "";
-    if (body?.webSearch === true) {
+    if (body?.webSearch === true || body?.useWebSearch === true) {
       try {
         sources = await searchWeb(lastUserText || "معلومات حديثة", env);
         if (!sources.length) searchError = "لم يعثر البحث على مصادر قابلة للاستخدام.";
@@ -286,15 +331,20 @@ async function handleChat(request, env) {
         const result = provider === "gemini"
           ? await callGemini(messages, env, imageData)
           : await callGroq(messages, env, imageData);
-        return json({
-          reply: result.reply,
+        const payload = {
+          text: result.reply,
+          done: true,
           provider: provider === "gemini" ? "Nova1" : "Nova2",
           task,
           providerMode: requestedMode === "gemini" ? "nova1" : requestedMode === "groq" ? "nova2" : requestedMode,
           fallback: mode === "auto" && index > 0,
-          searched: body?.webSearch === true && sources.length > 0,
+          searched: (body?.webSearch === true || body?.useWebSearch === true) && sources.length > 0,
           searchError,
           sources
+        };
+        return new Response("data: " + JSON.stringify(payload) + "\n\n", {
+          status: 200,
+          headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" }
         });
       } catch (error) {
         lastError = error;
@@ -307,19 +357,47 @@ async function handleChat(request, env) {
   }
 }
 
+async function handleTitle(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const auth = await verifyFirebaseAuth(request, env);
+  if (!auth.ok) return auth.response;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
+  const firstMessage = String(body?.firstMessage || "").trim().slice(0, 3000);
+  if (!firstMessage) return json({ error: "الرسالة الأولى مطلوبة." }, 400);
+  const messages = [{ role: "user", content: "اكتب عنواناً قصيراً جداً للمحادثة، من 3 إلى 7 كلمات، دون علامات اقتباس أو شرح. لغة العنوان نفس لغة الرسالة: " + firstMessage }];
+  for (const provider of ["groq", "gemini"]) {
+    if (!apiKey(provider, env)) continue;
+    try {
+      const result = provider === "gemini" ? await callGemini(messages, env) : await callGroq(messages, env);
+      const title = result.reply.replace(/[\r\n"“”]/g, " ").trim().slice(0, 72);
+      if (title) return json({ title });
+    } catch {}
+  }
+  return json({ error: "تعذر إنشاء عنوان المحادثة حالياً." }, 503);
+}
+
 async function handleTranscription(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const auth = await verifyFirebaseAuth(request, env);
+  if (!auth.ok) return auth.response;
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const key = env.GROQ_API_KEY?.trim();
   if (!key) return json({ error: "لم يتم إعداد مفتاح خدمة الصوت في Cloudflare." }, 503);
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > 20 * 1024 * 1024) return json({ error: "التسجيل أكبر من الحد المسموح." }, 413);
-  let form;
-  try { form = await request.formData(); } catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
-  const audio = form.get("file");
-  if (!(audio instanceof File) || audio.size < 200 || audio.size > 18 * 1024 * 1024) return json({ error: "التسجيل فارغ أو غير صالح أو حجمه كبير." }, 413);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "تعذر قراءة بيانات التسجيل الصوتي." }, 400); }
+  const mimeType = String(body?.mimeType || "audio/webm").toLowerCase();
+  const encoded = typeof body?.audioBase64 === "string" ? body.audioBase64.replace(/^data:[^,]+,/, "") : "";
+  if (!encoded || encoded.length > 24 * 1024 * 1024) return json({ error: "التسجيل فارغ أو يتجاوز الحد المسموح." }, 413);
+  let bytes;
+  try { bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0)); } catch { return json({ error: "صيغة التسجيل الصوتي غير صالحة." }, 400); }
+  if (bytes.byteLength < 200 || bytes.byteLength > 18 * 1024 * 1024) return json({ error: "التسجيل فارغ أو حجمه كبير." }, 413);
+  const audio = new File([bytes], "chatnova-recording", { type: mimeType });
   const upstreamForm = new FormData();
-  const extension = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : audio.type.includes("wav") ? "wav" : audio.type.includes("mpeg") || audio.type.includes("mp3") ? "mp3" : "webm";
+  const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : mimeType.includes("wav") ? "wav" : mimeType.includes("mpeg") || mimeType.includes("mp3") ? "mp3" : "webm";
   upstreamForm.append("file", audio, "chatnova-recording." + extension);
   upstreamForm.append("model", "whisper-large-v3-turbo");
   upstreamForm.append("language", "ar");
@@ -338,6 +416,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/chat") return handleChat(request, env);
+    if (url.pathname === "/api/title") return handleTitle(request, env);
     if (url.pathname === "/api/transcribe") return handleTranscription(request, env);
     return env.ASSETS.fetch(request);
   }
