@@ -242,7 +242,7 @@ async function generateGeminiImage(prompt, env) {
 
 async function verifyFirebaseAuth(request, env) {
   const header = request.headers.get("Authorization") || "";
-  const match = header.match(/^Bearer\\s+(.+)$/i);
+  const match = header.match(/^Bearer\s+(.+)$/i);
   if (!match) return { ok: false, response: json({ error: "يرجى تسجيل الدخول أولاً.", retryable: false }, 401) };
   const projectId = (env.FIREBASE_PROJECT_ID || "gen-lang-client-0559995278").trim();
   try {
