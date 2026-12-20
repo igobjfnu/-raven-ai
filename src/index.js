@@ -260,9 +260,9 @@ async function verifyFirebaseAuth(request, env) {
 }
 
 async function handleChat(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const auth = await verifyFirebaseAuth(request, env);
   if (!auth.ok) return auth.response;
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   let body;
   try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
@@ -358,9 +358,9 @@ async function handleChat(request, env) {
 }
 
 async function handleTranscription(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const auth = await verifyFirebaseAuth(request, env);
   if (!auth.ok) return auth.response;
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const key = env.GROQ_API_KEY?.trim();
   if (!key) return json({ error: "لم يتم إعداد مفتاح خدمة الصوت في Cloudflare." }, 503);
