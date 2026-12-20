@@ -1,0 +1,31 @@
+name: Import ChatNova v3 source
+on:
+  push:
+    branches:
+      - chatnova/v3-import
+    paths:
+      - ChatNova-v3-upload-ready.zip
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: chatnova/v3-import
+      - name: Replace repository with extracted website source
+        run: |
+          mkdir -p /tmp/chatnova-v3
+          unzip -q ChatNova-v3-upload-ready.zip -d /tmp/chatnova-v3
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name 'ChatNova-v3-upload-ready.zip' -exec rm -rf {} +
+          cp -a /tmp/chatnova-v3/. .
+          rm -f ChatNova-v3-upload-ready.zip
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Replace old app with ChatNova v3 website source"
+          git push origin chatnova/v3-import
