@@ -357,6 +357,27 @@ async function handleChat(request, env) {
   }
 }
 
+async function handleTitle(request, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const auth = await verifyFirebaseAuth(request, env);
+  if (!auth.ok) return auth.response;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
+  const firstMessage = String(body?.firstMessage || "").trim().slice(0, 3000);
+  if (!firstMessage) return json({ error: "الرسالة الأولى مطلوبة." }, 400);
+  const messages = [{ role: "user", content: "اكتب عنواناً قصيراً جداً للمحادثة، من 3 إلى 7 كلمات، دون علامات اقتباس أو شرح. لغة العنوان نفس لغة الرسالة: " + firstMessage }];
+  for (const provider of ["groq", "gemini"]) {
+    if (!apiKey(provider, env)) continue;
+    try {
+      const result = provider === "gemini" ? await callGemini(messages, env) : await callGroq(messages, env);
+      const title = result.reply.replace(/[\r\n"“”]/g, " ").trim().slice(0, 72);
+      if (title) return json({ title });
+    } catch {}
+  }
+  return json({ error: "تعذر إنشاء عنوان المحادثة حالياً." }, 503);
+}
+
 async function handleTranscription(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const auth = await verifyFirebaseAuth(request, env);
@@ -395,6 +416,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/chat") return handleChat(request, env);
+    if (url.pathname === "/api/title") return handleTitle(request, env);
     if (url.pathname === "/api/transcribe") return handleTranscription(request, env);
     return env.ASSETS.fetch(request);
   }
