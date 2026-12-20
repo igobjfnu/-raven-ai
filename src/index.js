@@ -240,7 +240,28 @@ async function generateGeminiImage(prompt, env) {
   return json({ reply, generatedImage: "data:" + mime + ";base64," + image.inlineData.data, provider: "Nova1", task: "image" });
 }
 
+async function verifyFirebaseAuth(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return { ok: false, response: json({ error: "يرجى تسجيل الدخول أولاً.", retryable: false }, 401) };
+  const projectId = (env.FIREBASE_PROJECT_ID || "gen-lang-client-0559995278").trim();
+  try {
+    const response = await fetchWithTimeout("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(match[1]), { method: "GET" }, 10000);
+    const claims = await response.json().catch(() => ({}));
+    const now = Math.floor(Date.now() / 1000);
+    if (!response.ok || claims.aud !== projectId || claims.iss !== "https://securetoken.google.com/" + projectId ||
+        !claims.sub || Number(claims.exp) <= now) {
+      return { ok: false, response: json({ error: "انتهت جلسة تسجيل الدخول. سجّل الدخول من جديد.", retryable: false }, 401) };
+    }
+    return { ok: true, uid: claims.user_id || claims.sub };
+  } catch {
+    return { ok: false, response: json({ error: "تعذر التحقق من جلسة تسجيل الدخول حالياً.", retryable: true }, 503) };
+  }
+}
+
 async function handleChat(request, env) {
+  const auth = await verifyFirebaseAuth(request, env);
+  if (!auth.ok) return auth.response;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   let body;
@@ -337,18 +358,25 @@ async function handleChat(request, env) {
 }
 
 async function handleTranscription(request, env) {
+  const auth = await verifyFirebaseAuth(request, env);
+  if (!auth.ok) return auth.response;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const key = env.GROQ_API_KEY?.trim();
   if (!key) return json({ error: "لم يتم إعداد مفتاح خدمة الصوت في Cloudflare." }, 503);
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > 20 * 1024 * 1024) return json({ error: "التسجيل أكبر من الحد المسموح." }, 413);
-  let form;
-  try { form = await request.formData(); } catch { return json({ error: "تعذر قراءة التسجيل الصوتي." }, 400); }
-  const audio = form.get("file");
-  if (!(audio instanceof File) || audio.size < 200 || audio.size > 18 * 1024 * 1024) return json({ error: "التسجيل فارغ أو غير صالح أو حجمه كبير." }, 413);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "تعذر قراءة بيانات التسجيل الصوتي." }, 400); }
+  const mimeType = String(body?.mimeType || "audio/webm").toLowerCase();
+  const encoded = typeof body?.audioBase64 === "string" ? body.audioBase64.replace(/^data:[^,]+,/, "") : "";
+  if (!encoded || encoded.length > 24 * 1024 * 1024) return json({ error: "التسجيل فارغ أو يتجاوز الحد المسموح." }, 413);
+  let bytes;
+  try { bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0)); } catch { return json({ error: "صيغة التسجيل الصوتي غير صالحة." }, 400); }
+  if (bytes.byteLength < 200 || bytes.byteLength > 18 * 1024 * 1024) return json({ error: "التسجيل فارغ أو حجمه كبير." }, 413);
+  const audio = new File([bytes], "chatnova-recording", { type: mimeType });
   const upstreamForm = new FormData();
-  const extension = audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : audio.type.includes("wav") ? "wav" : audio.type.includes("mpeg") || audio.type.includes("mp3") ? "mp3" : "webm";
+  const extension = mimeType.includes("mp4") ? "m4a" : mimeType.includes("ogg") ? "ogg" : mimeType.includes("wav") ? "wav" : mimeType.includes("mpeg") || mimeType.includes("mp3") ? "mp3" : "webm";
   upstreamForm.append("file", audio, "chatnova-recording." + extension);
   upstreamForm.append("model", "whisper-large-v3-turbo");
   upstreamForm.append("language", "ar");
