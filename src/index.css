@@ -1,0 +1,260 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --raven-accent-primary: #7C3AED;
+    --raven-accent-secondary: #3B82F6;
+    --raven-accent-rgb: 139, 92, 246;
+    --raven-accent-secondary-rgb: 59, 130, 246;
+    --raven-on-accent: #FFFFFF;
+    --raven-glow-opacity: 0.16;
+    --raven-logo-glow-blur: 11px;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #050811;
+    color: #e8eefc;
+    overflow: hidden;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Custom minimal dark navy scrollbars */
+.raven-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.raven-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.raven-scroll::-webkit-scrollbar-thumb {
+  background: rgba(var(--raven-accent-rgb), 0.24);
+  border-radius: 9999px;
+}
+
+.raven-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--raven-accent-rgb), 0.45);
+}
+
+/* Subtle architectural grid background */
+.raven-grid-bg {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 50% 0%, rgba(var(--raven-accent-rgb), var(--raven-glow-opacity)), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 85% 15%, rgba(var(--raven-accent-secondary-rgb), calc(var(--raven-glow-opacity) * 0.55)), transparent 70%),
+    linear-gradient(to bottom, rgba(15, 24, 45, 0.35) 1px, transparent 1px),
+    linear-gradient(to right, rgba(15, 24, 45, 0.35) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+
+@keyframes raven-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.raven-wave-bar {
+  animation: raven-wave 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes raven-typing-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.raven-typing-dot {
+  animation: raven-typing-dot 1.3s ease-in-out infinite;
+}
+
+@keyframes raven-typing-glow {
+  0%,
+  100% {
+    border-color: rgba(var(--raven-accent-rgb), 0.28);
+    box-shadow: 0 0 0 0 rgba(var(--raven-accent-rgb), 0);
+  }
+  50% {
+    border-color: rgba(var(--raven-accent-rgb), 0.55);
+    box-shadow: 0 0 14px -4px rgba(var(--raven-accent-rgb), calc(var(--raven-glow-opacity) * 2));
+  }
+}
+
+.raven-typing-card {
+  animation: raven-typing-glow 2.2s ease-in-out infinite;
+}
+
+/* RAVEN Midnight Navy Syntax Highlighting */
+.hljs {
+  color: #e2e8f0;
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: #64748b;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #60a5fa;
+  font-weight: 500;
+}
+
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp,
+.hljs-addition {
+  color: #6ee7b7;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr {
+  color: #fcd34d;
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-selector-id,
+.hljs-function .hljs-title {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title,
+.hljs-tag,
+.hljs-name {
+  color: #38bdf8;
+}
+
+.hljs-deletion {
+  color: #fda4af;
+}
+
+@media print {
+  .hljs {
+    color: #0f172a;
+  }
+  .hljs-comment,
+  .hljs-quote {
+    color: #64748b;
+  }
+  .hljs-keyword,
+  .hljs-selector-tag {
+    color: #1d4ed8;
+  }
+  .hljs-string {
+    color: #047857;
+  }
+  .hljs-number,
+  .hljs-literal,
+  .hljs-attr {
+    color: #b45309;
+  }
+  .hljs-type,
+  .hljs-built_in,
+  .hljs-tag,
+  .hljs-name {
+    color: #0369a1;
+  }
+}
+
+@keyframes raven-logo-think {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(var(--raven-accent-rgb), 0));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 var(--raven-logo-glow-blur) rgba(var(--raven-accent-rgb), 0.55));
+  }
+}
+
+.raven-logo-thinking {
+  animation: raven-logo-think 1.6s ease-in-out infinite;
+}
+
+html.light body {
+  background-color: #f4f6fb;
+  color: #0f172a;
+}
+
+html.light .raven-theme-shell {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+html.light .raven-theme-shell img,
+html.light .raven-theme-shell video,
+html.light .raven-theme-shell canvas,
+html.light .raven-theme-shell pre,
+html.light .raven-theme-shell svg.preserve-colors {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

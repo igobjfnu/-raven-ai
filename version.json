@@ -1,8 +1,0 @@
-{
-  "version": "2026.12.19.3",
-  "updatedAt": "2026-12-19",
-  "changes": [
-    "Stabilize send-button activation on touch and desktop",
-    "Refresh app shell cache to prevent stale send-button code"
-  ]
-}

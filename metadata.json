@@ -1,0 +1,8 @@
+{
+  "name": "RAVEN | NOVA AI",
+  "description": "مساعد الذكاء الاصطناعي المستقبلي RAVEN التابع لشركة NOVA AI بواجهة عربية احترافية متكاملة.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

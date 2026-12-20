@@ -1,0 +1,351 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile stored securely per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was last updated"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced personalization, theme, language, voice, and privacy preferences for the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "appLanguage": { "type": "string", "enum": ["ar", "en"] },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "accentColor": {
+          "type": "string",
+          "enum": ["violet", "blue", "indigo", "cyan", "emerald", "rose", "amber", "custom"]
+        },
+        "customAccentHex": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "customSecondaryHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 7,
+          "pattern": "^(auto|#[0-9a-fA-F]{6})$"
+        },
+        "accentIntensity": { "type": "number" },
+        "accentGlow": {
+          "type": "string",
+          "enum": ["off", "subtle", "balanced", "vivid"]
+        },
+        "persona": { "type": "string", "enum": ["general", "academic", "developer", "creative", "executive"] },
+        "responseTone": { "type": "string", "enum": ["balanced", "formal", "friendly", "concise"] },
+        "responseLength": { "type": "string", "enum": ["short", "medium", "detailed"] },
+        "preferredDialect": { "type": "string", "enum": ["auto", "fusha", "iraqi", "english"] },
+        "voiceTone": {
+          "type": "string",
+          "enum": ["calm", "formal", "friendly", "narrator", "energetic", "storyteller", "studio"]
+        },
+        "voiceEffect": {
+          "type": "string",
+          "enum": ["natural", "studio", "warm", "echo", "deep", "radio"]
+        },
+        "voicePitch": { "type": "number" },
+        "voiceReverb": { "type": "number" },
+        "voiceSoundEffects": { "type": "boolean" },
+        "autoRead": { "type": "boolean" },
+        "playbackRate": { "type": "number" },
+        "voiceVolume": { "type": "number" },
+        "zenMode": { "type": "boolean" },
+        "sendOnEnter": { "type": "boolean" },
+        "showThinkingIndicator": { "type": "boolean" },
+        "enableWebSearchByDefault": { "type": "boolean" },
+        "autoCompressImages": { "type": "boolean" },
+        "autoSummarizeUploads": { "type": "boolean" },
+        "memoryEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "appLanguage",
+        "theme",
+        "accentColor",
+        "persona",
+        "responseTone",
+        "responseLength",
+        "preferredDialect",
+        "voiceTone",
+        "autoRead",
+        "playbackRate",
+        "voiceVolume",
+        "zenMode",
+        "sendOnEnter",
+        "showThinkingIndicator",
+        "enableWebSearchByDefault",
+        "autoCompressImages",
+        "autoSummarizeUploads",
+        "memoryEnabled",
+        "notificationsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "User workspace project grouping conversations, instructions, and scoped memory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "instructions": { "type": "string", "maxLength": 2000 },
+        "color": { "type": "string", "enum": ["violet", "blue", "indigo", "emerald", "amber"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "color", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "User-approved Smart Memory entry scoped globally, to a project, or to a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "scope": { "type": "string", "enum": ["global", "project", "conversation"] },
+        "scopeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["preference", "fact", "project", "style"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scope", "scopeId", "category", "title", "content", "isActive", "createdAt", "updatedAt"]
+    },
+    "SavedItem": {
+      "title": "SavedItem",
+      "description": "Saved documents, notes, code snippets, and data reports in the user's RAVEN Library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["note", "code", "document", "data_report"] },
+        "format": { "type": "string", "enum": ["txt", "md", "docx", "pdf", "xlsx", "pptx", "csv", "code"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 64000 },
+        "sourceConversationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "kind", "format", "title", "content", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A RAVEN AI chat conversation owned by a specific authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise conversation title",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "reasoningMode": {
+          "type": "string",
+          "enum": ["fast", "balanced", "deep"],
+          "description": "Selected RAVEN reasoning depth mode"
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Number of persisted messages in this conversation"
+        },
+        "isPinned": {
+          "type": "boolean",
+          "description": "Whether the conversation is pinned to the top of the sidebar"
+        },
+        "isArchived": {
+          "type": "boolean",
+          "description": "Whether the conversation is archived"
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Optional associated Project ID",
+          "maxLength": 128
+        },
+        "summary": {
+          "type": "string",
+          "description": "Optional concise summary for long-context continuity",
+          "maxLength": 2000
+        },
+        "promptTokens": {
+          "type": "integer",
+          "description": "Accumulated prompt tokens consumed in this conversation"
+        },
+        "outputTokens": {
+          "type": "integer",
+          "description": "Accumulated output tokens generated in this conversation"
+        },
+        "totalTokens": {
+          "type": "integer",
+          "description": "Total tokens consumed across turns"
+        },
+        "contextTokens": {
+          "type": "integer",
+          "description": "Current active context window footprint in tokens"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when conversation was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest activity"
+        }
+      },
+      "required": ["userId", "title", "reasoningMode", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An individual message inside a user's RAVEN conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Parent conversation ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Message author role"
+        },
+        "content": {
+          "type": "string",
+          "description": "Markdown text content of the message",
+          "minLength": 1,
+          "maxLength": 64000
+        },
+        "attachmentsJson": {
+          "type": "string",
+          "description": "Compact JSON array of attachment metadata",
+          "minLength": 2,
+          "maxLength": 4000
+        },
+        "sourcesJson": {
+          "type": "string",
+          "description": "Compact JSON array of verified web search sources",
+          "minLength": 2,
+          "maxLength": 6000
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Monotonic sequence index within the conversation"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message was persisted"
+        },
+        "editedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user message was edited"
+        },
+        "feedback": {
+          "type": "string",
+          "enum": ["like", "dislike", "none"],
+          "description": "User rating feedback on a RAVEN assistant reply"
+        },
+        "feedbackUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message feedback was updated"
+        }
+      },
+      "required": ["userId", "conversationId", "role", "content", "orderIndex", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile document isolated to the authenticated owner."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User personalization, language, theme, voice, and memory settings."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned RAVEN projects."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User-owned Smart Memory entries."
+    },
+    "/users/{userId}/library/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedItem" },
+      "description": "User-owned RAVEN Library saved documents, snippets, and reports."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned RAVEN chat conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered messages belonging to a user's conversation."
+    }
+  }
+}
