@@ -260,9 +260,9 @@ async function handleChat(request, env) {
       } else if (mime.startsWith("text/") || /\.(txt|md|csv|json|jsonl|xml|html?|css|js|jsx|ts|tsx|py|java|c|cpp|h|cs|go|rs|php|rb|sql|sh|ya?ml|toml|ini|log)$/i.test(name)) {
         try {
           const decoded = new TextDecoder("utf-8").decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
-          attachmentContext += "\\n\\n[محتوى الملف: " + name + "]\\n" + decoded.slice(0, 30000);
+          attachmentContext += "\n\n[محتوى الملف: " + name + "]\n" + decoded.slice(0, 30000);
         } catch {
-          attachmentContext += "\\n\\n[تعذر قراءة الملف النصي: " + name + "]";
+          attachmentContext += "\n\n[تعذر قراءة الملف النصي: " + name + "]";
         }
       } else {
         return json({ error: "حالياً يدعم الموقع الصور والملفات النصية في المحادثة. الملف " + name + " يحتاج خدمة معالجة إضافية لم تُفعّل بعد.", retryable: false }, 415);
@@ -321,7 +321,7 @@ async function handleChat(request, env) {
           searchError,
           sources
         };
-        return new Response("data: " + JSON.stringify(payload) + "\\n\\n", {
+        return new Response("data: " + JSON.stringify(payload) + "\n\n", {
           status: 200,
           headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" }
         });
