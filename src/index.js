@@ -7,7 +7,7 @@ const MODELS = {
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Vary": "Origin"
 };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -247,10 +247,34 @@ async function handleChat(request, env) {
   try { body = await request.json(); } catch { return json({ error: "تعذر قراءة الطلب." }, 400); }
   try {
     const raw = Array.isArray(body?.messages) ? body.messages : [];
-    const lastUserText = [...raw].reverse().find(m => m?.role === "user" && typeof m.content === "string")?.content || "";
-    const imageData = typeof body?.imageData === "string" ? body.imageData : "";
+    const attachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 6) : [];
+    let imageData = typeof body?.imageData === "string" ? body.imageData : "";
+    let attachmentContext = "";
+    for (const attachment of attachments) {
+      if (!attachment || typeof attachment.base64Data !== "string") continue;
+      const mime = String(attachment.mimeType || "application/octet-stream").toLowerCase();
+      const name = String(attachment.name || "ملف مرفق").slice(0, 160);
+      const base64 = attachment.base64Data.replace(/^data:[^,]+,/, "");
+      if (mime.startsWith("image/") && !imageData) {
+        imageData = "data:" + mime + ";base64," + base64;
+      } else if (mime.startsWith("text/") || /\.(txt|md|csv|json|jsonl|xml|html?|css|js|jsx|ts|tsx|py|java|c|cpp|h|cs|go|rs|php|rb|sql|sh|ya?ml|toml|ini|log)$/i.test(name)) {
+        try {
+          const decoded = new TextDecoder("utf-8").decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
+          attachmentContext += "\\n\\n[محتوى الملف: " + name + "]\\n" + decoded.slice(0, 30000);
+        } catch {
+          attachmentContext += "\\n\\n[تعذر قراءة الملف النصي: " + name + "]";
+        }
+      } else {
+        return json({ error: "حالياً يدعم الموقع الصور والملفات النصية في المحادثة. الملف " + name + " يحتاج خدمة معالجة إضافية لم تُفعّل بعد.", retryable: false }, 415);
+      }
+    }
     const messages = normalizeMessages(raw);
-    if (imageData && (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(imageData) || imageData.length > 4500000)) {
+    if (attachmentContext) {
+      const lastUser = [...messages].reverse().find(m => m.role === "user");
+      if (lastUser) lastUser.content += attachmentContext;
+    }
+    const lastUserText = [...messages].reverse().find(m => m.role === "user")?.content || "";
+    if (imageData && (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(imageData) || imageData.length > 4500000)) {
       return json({ error: "الصورة غير صالحة أو حجمها كبير. استخدم صورة أصغر من 3 ميغابايت." }, 400);
     }
     const task = classifyTask(lastUserText, imageData);
@@ -258,10 +282,10 @@ async function handleChat(request, env) {
     const mode = requestedMode === "nova1" ? "gemini" : requestedMode === "nova2" ? "groq" : requestedMode;
     const studyMode = body?.studyMode === "doctor" ? "doctor" : "";
     const codingMode = body?.codingMode === true;
-    const deepThink = body?.deepThink === true;
+    const deepThink = body?.deepThink === true || body?.reasoningMode === "deep";
     let sources = [];
     let searchError = "";
-    if (body?.webSearch === true) {
+    if (body?.webSearch === true || body?.useWebSearch === true) {
       try {
         sources = await searchWeb(lastUserText || "معلومات حديثة", env);
         if (!sources.length) searchError = "لم يعثر البحث على مصادر قابلة للاستخدام.";
@@ -286,15 +310,20 @@ async function handleChat(request, env) {
         const result = provider === "gemini"
           ? await callGemini(messages, env, imageData)
           : await callGroq(messages, env, imageData);
-        return json({
-          reply: result.reply,
+        const payload = {
+          text: result.reply,
+          done: true,
           provider: provider === "gemini" ? "Nova1" : "Nova2",
           task,
           providerMode: requestedMode === "gemini" ? "nova1" : requestedMode === "groq" ? "nova2" : requestedMode,
           fallback: mode === "auto" && index > 0,
-          searched: body?.webSearch === true && sources.length > 0,
+          searched: (body?.webSearch === true || body?.useWebSearch === true) && sources.length > 0,
           searchError,
           sources
+        };
+        return new Response("data: " + JSON.stringify(payload) + "\\n\\n", {
+          status: 200,
+          headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" }
         });
       } catch (error) {
         lastError = error;
